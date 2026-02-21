@@ -1,0 +1,53 @@
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: alice_db
+    environment:
+      POSTGRES_USER: alice
+      POSTGRES_PASSWORD: alice_password
+      POSTGRES_DB: alice_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - alice_network
+
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alice_php
+    volumes:
+      - .:/var/www/html
+      - ./config/jwt:/var/www/html/config/jwt
+    depends_on:
+      - database
+    environment:
+      DATABASE_URL: "postgresql://alice:alice_password@database:5432/alice_db?serverVersion=16&charset=utf8"
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-change-me}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-change-me}
+    networks:
+      - alice_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: alice_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+    networks:
+      - alice_network
+
+volumes:
+  db_data:
+
+
+networks:
+  alice_network:
+    driver: bridge
