@@ -9,13 +9,13 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
-use App\Repository\PathologyRepository;
+use App\Repository\posologyRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 
-#[ORM\Entity(repositoryClass: PathologyRepository::class)]
+#[ORM\Entity(repositoryClass: posologyRepository::class)]
 #[ApiResource(
     operations: [
         new GetCollection(),
@@ -25,27 +25,27 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Patch(),
         new Delete()
     ],
-    normalizationContext: ['groups' => ['pathology:read']],
-    denormalizationContext: ['groups' => ['pathology:write']]
+    normalizationContext: ['groups' => ['posology:read']],
+    denormalizationContext: ['groups' => ['posology:write']]
 )]
-class Pathology
+class Posology
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['pathology:read', 'treatment:read'])]
+    #[Groups(['posology:read', 'treatment:read'])]
     private ?int $id = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['pathology:read', 'pathology:write'])]
-    private ?int $chronicPerDay = null;
+    #[Groups(['posology:read', 'posology:write'])]
+    private ?int $amountPerDay = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['pathology:read', 'pathology:write'])]
+    #[Groups(['posology:read', 'posology:write'])]
     private ?int $durationBetweenTakes = null;
 
-    #[ORM\ManyToMany(targetEntity: Treatment::class, mappedBy: 'pathologies')]
-    #[Groups(['pathology:read'])]
+    #[ORM\ManyToMany(targetEntity: Treatment::class, mappedBy: 'posologiees')]
+    #[Groups(['posology:read'])]
     private Collection $treatments;
 
     public function __construct()
@@ -58,14 +58,14 @@ class Pathology
         return $this->id;
     }
 
-    public function getChronicPerDay(): ?int
+    public function getAmountPerDay(): ?int
     {
-        return $this->chronicPerDay;
+        return $this->amountPerDay;
     }
 
-    public function setChronicPerDay(?int $chronicPerDay): static
+    public function setAmountPerDay(?int $amountPerDay): static
     {
-        $this->chronicPerDay = $chronicPerDay;
+        $this->amountPerDay = $amountPerDay;
         return $this;
     }
 
@@ -89,7 +89,7 @@ class Pathology
     {
         if (!$this->treatments->contains($treatment)) {
             $this->treatments->add($treatment);
-            $treatment->addPathology($this);
+            $treatment->addposology($this);
         }
         return $this;
     }
@@ -97,7 +97,7 @@ class Pathology
     public function removeTreatment(Treatment $treatment): static
     {
         if ($this->treatments->removeElement($treatment)) {
-            $treatment->removePathology($this);
+            $treatment->removeposology($this);
         }
         return $this;
     }
