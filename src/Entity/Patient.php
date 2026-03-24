@@ -54,7 +54,15 @@ class Patient
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
-    private ?string $street = null;
+    private ?string $city = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    #[Groups(['patient:read', 'patient:write'])]
+    private ?string $adress = null;
+
+    #[ORM\Column(length: 6, nullable: true)]
+    #[Groups(['patient:read', 'patient:write'])]
+    private ?string $postalCode = null;
 
     #[ORM\Column(length: 20, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
@@ -128,14 +136,36 @@ class Patient
         return $this;
     }
 
-    public function getStreet(): ?string
+    public function getCity(): ?string
     {
-        return $this->street;
+        return $this->city;
     }
 
-    public function setStreet(?string $street): static
+    public function setCity(?string $city): static
     {
-        $this->street = $street;
+        $this->city = $city;
+        return $this;
+    }
+
+    public function getAdress(): ?string
+    {
+        return $this->adress;
+    }
+
+    public function setAdress(?string $adress): static
+    {
+        $this->adress = $adress;
+        return $this;
+    }
+
+    public function getPostalCode(): ?string
+    {
+        return $this->postalCode;
+    }
+
+    public function setPostalCode(?string $postalCode): static
+    {
+        $this->postalCode = $postalCode;
         return $this;
     }
 
