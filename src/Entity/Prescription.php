@@ -36,9 +36,9 @@ class Prescription
     #[Groups(['prescription:read', 'consultation:read'])]
     private ?int $id = null;
 
-    #[ORM\Column(length: 50, nullable: true)]
+    #[ORM\Column(length: 500, nullable: true)]
     #[Groups(['prescription:read', 'prescription:write'])]
-    private ?string $number = null;
+    private ?string $description = null;
 
     #[ORM\ManyToOne(targetEntity: Consultation::class, inversedBy: 'prescriptions')]
     #[Groups(['prescription:read', 'prescription:write'])]
@@ -62,14 +62,14 @@ class Prescription
         return $this->id;
     }
 
-    public function getNumber(): ?string
+    public function getDescription(): ?string
     {
-        return $this->number;
+        return $this->description;
     }
 
-    public function setNumber(?string $number): static
+    public function setDescription(?string $description): static
     {
-        $this->number = $number;
+        $this->description = $description;
         return $this;
     }
 
