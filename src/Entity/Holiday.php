@@ -43,6 +43,10 @@ class Holiday
     #[Groups(['holiday:read', 'holiday:write', 'user:read'])]
     private ?\DateTimeInterface $endDate = null;
 
+    #[ORM\Column(length: 100)]
+    #[Groups(['document:read', 'document:write'])]
+    private ?string $status = null;
+
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'holidays')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['holiday:read', 'holiday:write'])]
@@ -72,6 +76,17 @@ class Holiday
     public function setEndDate(\DateTimeInterface $endDate): static
     {
         $this->endDate = $endDate;
+        return $this;
+    }
+
+    public function getStatus(): ?string
+    {
+        return $this->status;
+    }
+
+    public function setStatus(string $status): static
+    {
+        $this->status = $status;
         return $this;
     }
 
