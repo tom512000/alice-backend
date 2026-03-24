@@ -45,10 +45,6 @@ class Consultation
     #[Groups(['consultation:read', 'consultation:write'])]
     private ?string $details = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['consultation:read', 'consultation:write'])]
-    private ?string $recommendations = null;
-
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
     #[Groups(['consultation:read', 'consultation:write'])]
     private ?string $price = null;
@@ -96,17 +92,6 @@ class Consultation
     public function setDetails(?string $details): static
     {
         $this->details = $details;
-        return $this;
-    }
-
-    public function getRecommendations(): ?string
-    {
-        return $this->recommendations;
-    }
-
-    public function setRecommendations(?string $recommendations): static
-    {
-        $this->recommendations = $recommendations;
         return $this;
     }
 
