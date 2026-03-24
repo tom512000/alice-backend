@@ -38,6 +38,10 @@ class Document
     #[Groups(['document:read', 'document:write'])]
     private ?string $type = null;
 
+    #[ORM\Column(length: 100)]
+    #[Groups(['document:read', 'document:write'])]
+    private ?string $filePath = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -51,6 +55,17 @@ class Document
     public function setType(string $type): static
     {
         $this->type = $type;
+        return $this;
+    }
+
+    public function getFilePath(): ?string
+    {
+        return $this->filePath;
+    }
+
+    public function setFilePath(string $filePath): static
+    {
+        $this->filePath = $filePath;
         return $this;
     }
 }
