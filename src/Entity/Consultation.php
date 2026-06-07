@@ -46,7 +46,7 @@ class Consultation
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['consultation:read'])]
+    #[Groups(['consultation:read', 'prescription:read', 'diagnosis:read'])]
     private ?int $id = null;
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE)]
@@ -57,6 +57,10 @@ class Consultation
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     #[Groups(['consultation:read', 'consultation:write'])]
     private ?string $details = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Groups(['consultation:read', 'consultation:write'])]
+    private ?string $recommendations = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
     #[Groups(['consultation:read', 'consultation:write'])]
@@ -100,10 +104,7 @@ class Consultation
     }
 
     #[ORM\PreUpdate]
-    public function updateTimestamp(): void
-    {
-        $this->updatedAt = new \DateTime();
-    }
+    public function updateTimestamp(): void { $this->updatedAt = new \DateTime(); }
 
     public function getId(): ?int { return $this->id; }
 
@@ -113,7 +114,6 @@ class Consultation
     public function getDetails(): ?string { return $this->details; }
     public function setDetails(?string $details): static { $this->details = $details; return $this; }
 
-<<<<<<< HEAD
     public function getRecommendations(): ?string { return $this->recommendations; }
     public function setRecommendations(?string $recommendations): static { $this->recommendations = $recommendations; return $this; }
 
@@ -122,12 +122,6 @@ class Consultation
 
     public function getPatient(): ?Patient { return $this->patient; }
     public function setPatient(?Patient $patient): static { $this->patient = $patient; return $this; }
-=======
-    public function getPrice(): ?string
-    {
-        return $this->price;
-    }
->>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c
 
     public function getUser(): ?User { return $this->user; }
     public function setUser(?User $user): static { $this->user = $user; return $this; }

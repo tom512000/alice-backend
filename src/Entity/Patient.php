@@ -48,16 +48,19 @@ class Patient
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['patient:read', 'consultation:read', 'stay:read', 'appointment:read', 'medical_exam:read'])]
+    #[Groups(['patient:read', 'consultation:read', 'stay:read', 'appointment:read', 'medical_exam:read',
+              'diagnosis:read', 'vital_sign:read', 'surgical_operation:read', 'medical_history:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 100)]
-    #[Groups(['patient:read', 'patient:write', 'consultation:read', 'stay:read', 'appointment:read', 'medical_exam:read'])]
+    #[Groups(['patient:read', 'patient:write', 'consultation:read', 'stay:read', 'appointment:read',
+              'medical_exam:read', 'diagnosis:read', 'vital_sign:read', 'surgical_operation:read'])]
     #[Assert\NotBlank(message: 'Le nom est obligatoire')]
     private ?string $lastname = null;
 
     #[ORM\Column(length: 100)]
-    #[Groups(['patient:read', 'patient:write', 'consultation:read', 'stay:read', 'appointment:read', 'medical_exam:read'])]
+    #[Groups(['patient:read', 'patient:write', 'consultation:read', 'stay:read', 'appointment:read',
+              'medical_exam:read', 'diagnosis:read', 'vital_sign:read', 'surgical_operation:read'])]
     #[Assert\NotBlank(message: 'Le prénom est obligatoire')]
     private ?string $firstname = null;
 
@@ -72,18 +75,12 @@ class Patient
 
     #[ORM\Column(length: 13, unique: true, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
-    #[Assert\Regex(
-        pattern: '/^\d{13}$/',
-        message: 'Le NSS doit contenir exactement 13 chiffres'
-    )]
+    #[Assert\Regex(pattern: '/^\d{13}$/', message: 'Le NSS doit contenir exactement 13 chiffres')]
     private ?string $nss = null;
 
     #[ORM\Column(length: 5, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
-    #[Assert\Choice(
-        choices: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
-        message: 'Groupe sanguin invalide'
-    )]
+    #[Assert\Choice(choices: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], message: 'Groupe sanguin invalide')]
     private ?string $bloodType = null;
 
     #[ORM\Column(length: 150, nullable: true)]
@@ -93,15 +90,7 @@ class Patient
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
-    private ?string $city = null;
-
-    #[ORM\Column(length: 500, nullable: true)]
-    #[Groups(['patient:read', 'patient:write'])]
-    private ?string $adress = null;
-
-    #[ORM\Column(length: 6, nullable: true)]
-    #[Groups(['patient:read', 'patient:write'])]
-    private ?string $postalCode = null;
+    private ?string $street = null;
 
     #[ORM\Column(length: 100, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
@@ -174,10 +163,7 @@ class Patient
     }
 
     #[ORM\PreUpdate]
-    public function updateTimestamp(): void
-    {
-        $this->updatedAt = new \DateTime();
-    }
+    public function updateTimestamp(): void { $this->updatedAt = new \DateTime(); }
 
     public function getId(): ?int { return $this->id; }
 
@@ -199,46 +185,11 @@ class Patient
     public function getBloodType(): ?string { return $this->bloodType; }
     public function setBloodType(?string $bloodType): static { $this->bloodType = $bloodType; return $this; }
 
-<<<<<<< HEAD
     public function getEmail(): ?string { return $this->email; }
     public function setEmail(?string $email): static { $this->email = $email; return $this; }
 
     public function getStreet(): ?string { return $this->street; }
     public function setStreet(?string $street): static { $this->street = $street; return $this; }
-=======
-    public function getCity(): ?string
-    {
-        return $this->city;
-    }
-
-    public function setCity(?string $city): static
-    {
-        $this->city = $city;
-        return $this;
-    }
-
-    public function getAdress(): ?string
-    {
-        return $this->adress;
-    }
-
-    public function setAdress(?string $adress): static
-    {
-        $this->adress = $adress;
-        return $this;
-    }
-
-    public function getPostalCode(): ?string
-    {
-        return $this->postalCode;
-    }
-
-    public function setPostalCode(?string $postalCode): static
-    {
-        $this->postalCode = $postalCode;
-        return $this;
-    }
->>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c
 
     public function getCity(): ?string { return $this->city; }
     public function setCity(?string $city): static { $this->city = $city; return $this; }
@@ -250,10 +201,10 @@ class Patient
     public function setPhoneNumber(?string $phoneNumber): static { $this->phoneNumber = $phoneNumber; return $this; }
 
     public function getEmergencyContactName(): ?string { return $this->emergencyContactName; }
-    public function setEmergencyContactName(?string $emergencyContactName): static { $this->emergencyContactName = $emergencyContactName; return $this; }
+    public function setEmergencyContactName(?string $name): static { $this->emergencyContactName = $name; return $this; }
 
     public function getEmergencyContactPhone(): ?string { return $this->emergencyContactPhone; }
-    public function setEmergencyContactPhone(?string $emergencyContactPhone): static { $this->emergencyContactPhone = $emergencyContactPhone; return $this; }
+    public function setEmergencyContactPhone(?string $phone): static { $this->emergencyContactPhone = $phone; return $this; }
 
     public function getTreatingDoctor(): ?User { return $this->treatingDoctor; }
     public function setTreatingDoctor(?User $treatingDoctor): static { $this->treatingDoctor = $treatingDoctor; return $this; }

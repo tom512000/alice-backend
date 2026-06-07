@@ -11,14 +11,14 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
-use App\Repository\posologyRepository;
+use App\Repository\PathologyRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: posologyRepository::class)]
+#[ORM\Entity(repositoryClass: PathologyRepository::class)]
 #[ApiResource(
     operations: [
         new GetCollection(),
@@ -28,20 +28,16 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Patch(security: 'is_granted("ROLE_ADMIN")'),
         new Delete(security: 'is_granted("ROLE_ADMIN")'),
     ],
-    normalizationContext: ['groups' => ['posology:read']],
-    denormalizationContext: ['groups' => ['posology:write']]
+    normalizationContext: ['groups' => ['pathology:read']],
+    denormalizationContext: ['groups' => ['pathology:write']]
 )]
-<<<<<<< HEAD:src/Entity/Pathology.php
 #[ApiFilter(SearchFilter::class, properties: ['name' => 'ipartial'])]
 class Pathology
-=======
-class Posology
->>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c:src/Entity/Posology.php
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['posology:read', 'treatment:read'])]
+    #[Groups(['pathology:read', 'treatment:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 150)]
@@ -50,15 +46,15 @@ class Posology
     private ?string $name = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['posology:read', 'posology:write'])]
-    private ?int $amountPerDay = null;
+    #[Groups(['pathology:read', 'pathology:write'])]
+    private ?int $chronicPerDay = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['posology:read', 'posology:write'])]
+    #[Groups(['pathology:read', 'pathology:write'])]
     private ?int $durationBetweenTakes = null;
 
-    #[ORM\ManyToMany(targetEntity: Treatment::class, mappedBy: 'posologiees')]
-    #[Groups(['posology:read'])]
+    #[ORM\ManyToMany(targetEntity: Treatment::class, mappedBy: 'pathologies')]
+    #[Groups(['pathology:read'])]
     private Collection $treatments;
 
     public function __construct()
@@ -68,24 +64,11 @@ class Posology
 
     public function getId(): ?int { return $this->id; }
 
-<<<<<<< HEAD:src/Entity/Pathology.php
     public function getName(): ?string { return $this->name; }
     public function setName(string $name): static { $this->name = $name; return $this; }
 
     public function getChronicPerDay(): ?int { return $this->chronicPerDay; }
     public function setChronicPerDay(?int $chronicPerDay): static { $this->chronicPerDay = $chronicPerDay; return $this; }
-=======
-    public function getAmountPerDay(): ?int
-    {
-        return $this->amountPerDay;
-    }
-
-    public function setAmountPerDay(?int $amountPerDay): static
-    {
-        $this->amountPerDay = $amountPerDay;
-        return $this;
-    }
->>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c:src/Entity/Posology.php
 
     public function getDurationBetweenTakes(): ?int { return $this->durationBetweenTakes; }
     public function setDurationBetweenTakes(?int $durationBetweenTakes): static { $this->durationBetweenTakes = $durationBetweenTakes; return $this; }
@@ -96,7 +79,7 @@ class Posology
     {
         if (!$this->treatments->contains($treatment)) {
             $this->treatments->add($treatment);
-            $treatment->addposology($this);
+            $treatment->addPathology($this);
         }
         return $this;
     }
@@ -104,7 +87,7 @@ class Posology
     public function removeTreatment(Treatment $treatment): static
     {
         if ($this->treatments->removeElement($treatment)) {
-            $treatment->removeposology($this);
+            $treatment->removePathology($this);
         }
         return $this;
     }
