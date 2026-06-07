@@ -4,8 +4,11 @@ namespace App\DataFixtures;
 
 use App\Entity\Allergy;
 use App\Entity\Appointment;
+use App\Entity\Comment;
 use App\Entity\Consultation;
 use App\Entity\Diagnosis;
+use App\Entity\Document;
+use App\Entity\Holiday;
 use App\Entity\MedicalExam;
 use App\Entity\MedicalHistory;
 use App\Entity\Medicine;
@@ -17,7 +20,9 @@ use App\Entity\Service;
 use App\Entity\Specialty;
 use App\Entity\Stay;
 use App\Entity\SurgicalOperation;
+use App\Entity\Take;
 use App\Entity\Treatment;
+use App\Entity\TreatPerson;
 use App\Entity\User;
 use App\Entity\VitalSign;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -710,11 +715,156 @@ class AppFixtures extends Fixture
 
         $manager->flush();
 
+        // ─── Commentaires ─────────────────────────────────────────────────────────
+        $comment1 = (new Comment())
+            ->setPatient($patient1)->setConsultation($consult1)->setAuthor($doctor1)
+            ->setWrittenAt(new \DateTime('2026-01-15 10:00:00'))
+            ->setContent('Patient coopératif. Observance thérapeutique à surveiller. Réévaluation dans 3 mois.');
+        $manager->persist($comment1);
+
+        $comment2 = (new Comment())
+            ->setPatient($patient2)->setConsultation($consult2)->setAuthor($doctor2)
+            ->setWrittenAt(new \DateTime('2026-02-03 14:45:00'))
+            ->setContent('HbA1c stable. Patient bien équilibré. Continuer le traitement actuel sans modification.');
+        $manager->persist($comment2);
+
+        $comment3 = (new Comment())
+            ->setPatient($patient5)->setConsultation($consult4)->setAuthor($doctor1)
+            ->setWrittenAt(new \DateTime('2026-04-22 12:00:00'))
+            ->setContent('Décompensation cardiaque modérée. Indication chirurgicale posée pour la cholécystite. Coordination avec chirurgie.');
+        $manager->persist($comment3);
+
+        // ─── Documents ────────────────────────────────────────────────────────────
+        $doc1 = (new Document())
+            ->setType('report')->setTitle('Compte-rendu ECG — Jean Dupont')
+            ->setPatient($patient1)->setUploadedBy($doctor1)
+            ->setUploadedAt(new \DateTime('2026-01-15'))
+            ->setOriginalName('ecg_dupont_20260115.pdf')
+            ->setMimeType('application/pdf')
+            ->setFilePath('uploads/documents/ecg_dupont_20260115.pdf');
+        $manager->persist($doc1);
+
+        $doc2 = (new Document())
+            ->setType('analysis')->setTitle('Bilan biologique — Marie Lefebvre')
+            ->setPatient($patient2)->setUploadedBy($doctor2)
+            ->setUploadedAt(new \DateTime('2026-02-05'))
+            ->setOriginalName('bilan_lefebvre_20260205.pdf')
+            ->setMimeType('application/pdf')
+            ->setFilePath('uploads/documents/bilan_lefebvre_20260205.pdf');
+        $manager->persist($doc2);
+
+        $doc3 = (new Document())
+            ->setType('imaging')->setTitle('Compte-rendu échographie abdominale — Isabelle Renard')
+            ->setPatient($patient5)->setUploadedBy($doctor1)
+            ->setUploadedAt(new \DateTime('2026-04-25'))
+            ->setOriginalName('echo_renard_20260425.pdf')
+            ->setMimeType('application/pdf')
+            ->setFilePath('uploads/documents/echo_renard_20260425.pdf');
+        $manager->persist($doc3);
+
+        $doc4 = (new Document())
+            ->setType('report')->setTitle('Compte-rendu opératoire — Cholécystectomie')
+            ->setPatient($patient5)->setUploadedBy($surgeon)
+            ->setUploadedAt(new \DateTime('2026-05-11'))
+            ->setOriginalName('cr_op_renard_20260511.pdf')
+            ->setMimeType('application/pdf')
+            ->setFilePath('uploads/documents/cr_op_renard_20260511.pdf');
+        $manager->persist($doc4);
+
+        // ─── Congés ───────────────────────────────────────────────────────────────
+        $holiday1 = (new Holiday())
+            ->setUser($doctor1)
+            ->setStartDate(new \DateTime('2026-07-15'))
+            ->setEndDate(new \DateTime('2026-07-31'))
+            ->setStatus('approved');
+        $manager->persist($holiday1);
+
+        $holiday2 = (new Holiday())
+            ->setUser($nurse1)
+            ->setStartDate(new \DateTime('2026-08-01'))
+            ->setEndDate(new \DateTime('2026-08-15'))
+            ->setStatus('pending');
+        $manager->persist($holiday2);
+
+        $holiday3 = (new Holiday())
+            ->setUser($doctor2)
+            ->setStartDate(new \DateTime('2026-06-20'))
+            ->setEndDate(new \DateTime('2026-06-27'))
+            ->setStatus('approved');
+        $manager->persist($holiday3);
+
+        // ─── Prises de traitement ─────────────────────────────────────────────────
+        $take1 = (new Take())
+            ->setTreatment($treatment1)
+            ->setDatetime(new \DateTime('2026-01-22 08:00:00'));
+        $manager->persist($take1);
+
+        $take2 = (new Take())
+            ->setTreatment($treatment1)
+            ->setDatetime(new \DateTime('2026-01-23 08:00:00'));
+        $manager->persist($take2);
+
+        $take3 = (new Take())
+            ->setTreatment($treatment2)
+            ->setDatetime(new \DateTime('2026-03-11 09:00:00'));
+        $manager->persist($take3);
+
+        $take4 = (new Take())
+            ->setTreatment($treatment3)
+            ->setDatetime(new \DateTime('2026-02-04 08:00:00'));
+        $manager->persist($take4);
+
+        $take5 = (new Take())
+            ->setTreatment($treatment3)
+            ->setDatetime(new \DateTime('2026-02-04 20:00:00'));
+        $manager->persist($take5);
+
+        // ─── Personnes de confiance ───────────────────────────────────────────────
+        $treatPerson1 = (new TreatPerson())
+            ->setPatient($patient1)
+            ->setLastName('Dupont')->setFirstName('Martine')
+            ->setRelationship('Épouse')
+            ->setPhone('0698765432')
+            ->setPersonNumber('TP-001')
+            ->setInitialDate(new \DateTime('2020-01-01'));
+        $manager->persist($treatPerson1);
+
+        $treatPerson2 = (new TreatPerson())
+            ->setPatient($patient4)
+            ->setLastName('Petit')->setFirstName('Robert')
+            ->setRelationship('Père')
+            ->setPhone('0611223344')
+            ->setPersonNumber('TP-002')
+            ->setInitialDate(new \DateTime('2022-06-15'));
+        $manager->persist($treatPerson2);
+
+        $treatPerson3 = (new TreatPerson())
+            ->setPatient($patient5)
+            ->setLastName('Renard')->setFirstName('Michel')
+            ->setRelationship('Conjoint')
+            ->setPhone('0667890123')
+            ->setPersonNumber('TP-003')
+            ->setInitialDate(new \DateTime('2019-03-10'));
+        $manager->persist($treatPerson3);
+
+        $treatPerson4 = (new TreatPerson())
+            ->setPatient($patient2)
+            ->setLastName('Lefebvre')->setFirstName('Paul')
+            ->setRelationship('Frère')
+            ->setPhone('0634567891')
+            ->setPersonNumber('TP-004')
+            ->setInitialDate(new \DateTime('2021-09-01'));
+        $manager->persist($treatPerson4);
+
+        $manager->flush();
+
         echo "\n=== Fixtures chargées avec succès ! ===\n";
         echo sprintf("  - %d médicaments créés\n", count($medData));
         echo "  - 5 patients, 6 utilisateurs, 4 consultations\n";
         echo "  - 2 interventions chirurgicales, 4 constantes vitales\n";
         echo "  - 6 antécédents, 5 diagnostics\n";
+        echo "  - 3 commentaires, 4 documents, 3 congés\n";
+        echo "  - 5 prises de traitement, 4 personnes de confiance\n";
         echo "\nComptes :\n";
         echo "  admin       / admin123\n";
         echo "  dr.martin   / password123 (Cardiologue)\n";
