@@ -3,175 +3,724 @@
 namespace App\DataFixtures;
 
 use App\Entity\Allergy;
+use App\Entity\Appointment;
+use App\Entity\Consultation;
+use App\Entity\Diagnosis;
+use App\Entity\MedicalExam;
+use App\Entity\MedicalHistory;
 use App\Entity\Medicine;
+use App\Entity\Observation;
+use App\Entity\Pathology;
 use App\Entity\Patient;
+use App\Entity\Prescription;
 use App\Entity\Service;
 use App\Entity\Specialty;
+use App\Entity\Stay;
+use App\Entity\SurgicalOperation;
+use App\Entity\Treatment;
 use App\Entity\User;
+use App\Entity\VitalSign;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class AppFixtures extends Fixture
 {
-    private UserPasswordHasherInterface $passwordHasher;
-
-    public function __construct(UserPasswordHasherInterface $passwordHasher)
-    {
-        $this->passwordHasher = $passwordHasher;
-    }
+    public function __construct(private UserPasswordHasherInterface $passwordHasher) {}
 
     public function load(ObjectManager $manager): void
     {
-        // Create Services
-        $serviceCardiologie = new Service();
-        $serviceCardiologie->setServiceName('Cardiologie');
-        $manager->persist($serviceCardiologie);
+        // ─── Services ────────────────────────────────────────────────────────────
+        $serviceCardiologie = (new Service())->setServiceName('Cardiologie');
+        $serviceUrgences    = (new Service())->setServiceName('Urgences');
+        $servicePediatrie   = (new Service())->setServiceName('Pédiatrie');
+        $serviceChirurgie   = (new Service())->setServiceName('Chirurgie');
+        $serviceReanimation = (new Service())->setServiceName('Réanimation');
+        foreach ([$serviceCardiologie, $serviceUrgences, $servicePediatrie, $serviceChirurgie, $serviceReanimation] as $s) {
+            $manager->persist($s);
+        }
 
-        $serviceUrgences = new Service();
-        $serviceUrgences->setServiceName('Urgences');
-        $manager->persist($serviceUrgences);
+        // ─── Specialties ──────────────────────────────────────────────────────────
+        $specialtyCardio      = (new Specialty())->setName('Cardiologue');
+        $specialtyGeneraliste = (new Specialty())->setName('Médecin Généraliste');
+        $specialtyInfirmier   = (new Specialty())->setName('Infirmier');
+        $specialtyChirurgien  = (new Specialty())->setName('Chirurgien');
+        $specialtyAnesthesio  = (new Specialty())->setName('Anesthésiologiste');
+        foreach ([$specialtyCardio, $specialtyGeneraliste, $specialtyInfirmier, $specialtyChirurgien, $specialtyAnesthesio] as $s) {
+            $manager->persist($s);
+        }
 
-        $servicePediatrie = new Service();
-        $servicePediatrie->setServiceName('Pédiatrie');
-        $manager->persist($servicePediatrie);
-
-        // Create Specialties
-        $specialtyCardio = new Specialty();
-        $specialtyCardio->setName('Cardiologue');
-        $manager->persist($specialtyCardio);
-
-        $specialtyGeneraliste = new Specialty();
-        $specialtyGeneraliste->setName('Médecin Généraliste');
-        $manager->persist($specialtyGeneraliste);
-
-        $specialtyInfirmier = new Specialty();
-        $specialtyInfirmier->setName('Infirmier');
-        $manager->persist($specialtyInfirmier);
-
-        // Create Users
-        $admin = new User();
-        $admin->setLogin('admin');
-        $admin->setPassword($this->passwordHasher->hashPassword($admin, 'admin123'));
-        $admin->setRoles(['ROLE_ADMIN', 'ROLE_USER']);
-        $admin->setLastname('Admin');
-        $admin->setFirstname('Super');
-        $admin->setGender('M');
-        $admin->setService($serviceUrgences);
+        // ─── Users ────────────────────────────────────────────────────────────────
+        $admin = (new User())
+            ->setLogin('admin')
+            ->setPassword($this->passwordHasher->hashPassword(new User(), 'admin123'))
+            ->setRoles(['ROLE_ADMIN'])
+            ->setLastname('Admin')->setFirstname('Super')
+            ->setGender('M')->setService($serviceUrgences);
         $manager->persist($admin);
 
-        $doctor1 = new User();
-        $doctor1->setLogin('dr.martin');
-        $doctor1->setPassword($this->passwordHasher->hashPassword($doctor1, 'password123'));
-        $doctor1->setRoles(['ROLE_DOCTOR', 'ROLE_USER']);
-        $doctor1->setLastname('Martin');
-        $doctor1->setFirstname('Pierre');
-        $doctor1->setGender('M');
-        $doctor1->setNumber('12345');
-        $doctor1->setSpecialty($specialtyCardio);
-        $doctor1->setService($serviceCardiologie);
+        $doctor1 = (new User())
+            ->setLogin('dr.martin')
+            ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
+            ->setRoles(['ROLE_DOCTOR'])
+            ->setLastname('Martin')->setFirstname('Pierre')
+            ->setGender('M')->setNumber('RPPS-12345')
+            ->setSpecialty($specialtyCardio)->setService($serviceCardiologie);
         $manager->persist($doctor1);
 
-        $doctor2 = new User();
-        $doctor2->setLogin('dr.dubois');
-        $doctor2->setPassword($this->passwordHasher->hashPassword($doctor2, 'password123'));
-        $doctor2->setRoles(['ROLE_DOCTOR', 'ROLE_USER']);
-        $doctor2->setLastname('Dubois');
-        $doctor2->setFirstname('Marie');
-        $doctor2->setGender('F');
-        $doctor2->setNumber('12346');
-        $doctor2->setSpecialty($specialtyGeneraliste);
-        $doctor2->setService($serviceUrgences);
+        $doctor2 = (new User())
+            ->setLogin('dr.dubois')
+            ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
+            ->setRoles(['ROLE_DOCTOR'])
+            ->setLastname('Dubois')->setFirstname('Marie')
+            ->setGender('F')->setNumber('RPPS-12346')
+            ->setSpecialty($specialtyGeneraliste)->setService($serviceUrgences);
         $manager->persist($doctor2);
 
-        $nurse1 = new User();
-        $nurse1->setLogin('inf.bernard');
-        $nurse1->setPassword($this->passwordHasher->hashPassword($nurse1, 'password123'));
-        $nurse1->setRoles(['ROLE_NURSE', 'ROLE_USER']);
-        $nurse1->setLastname('Bernard');
-        $nurse1->setFirstname('Sophie');
-        $nurse1->setGender('F');
-        $nurse1->setSpecialty($specialtyInfirmier);
-        $nurse1->setService($servicePediatrie);
+        $surgeon = (new User())
+            ->setLogin('dr.leroy')
+            ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
+            ->setRoles(['ROLE_DOCTOR'])
+            ->setLastname('Leroy')->setFirstname('Thomas')
+            ->setGender('M')->setNumber('RPPS-12347')
+            ->setSpecialty($specialtyChirurgien)->setService($serviceChirurgie);
+        $manager->persist($surgeon);
+
+        $anesthesio = (new User())
+            ->setLogin('dr.bernard.a')
+            ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
+            ->setRoles(['ROLE_DOCTOR'])
+            ->setLastname('Bernard')->setFirstname('Alain')
+            ->setGender('M')->setNumber('RPPS-12348')
+            ->setSpecialty($specialtyAnesthesio)->setService($serviceReanimation);
+        $manager->persist($anesthesio);
+
+        $nurse1 = (new User())
+            ->setLogin('inf.bernard')
+            ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
+            ->setRoles(['ROLE_NURSE'])
+            ->setLastname('Bernard')->setFirstname('Sophie')
+            ->setGender('F')
+            ->setSpecialty($specialtyInfirmier)->setService($servicePediatrie);
         $manager->persist($nurse1);
 
-        // Create Allergies
-        $allergyPenicilline = new Allergy();
-        $allergyPenicilline->setName('Pénicilline');
-        $manager->persist($allergyPenicilline);
+        // ─── Allergies ────────────────────────────────────────────────────────────
+        $allergyPenicilline = (new Allergy())->setName('Pénicilline');
+        $allergyArachide    = (new Allergy())->setName('Arachide');
+        $allergyLatex       = (new Allergy())->setName('Latex');
+        $allergyAspirine    = (new Allergy())->setName('Aspirine');
+        $allergyContraste   = (new Allergy())->setName('Produit de contraste iodé');
+        foreach ([$allergyPenicilline, $allergyArachide, $allergyLatex, $allergyAspirine, $allergyContraste] as $a) {
+            $manager->persist($a);
+        }
 
-        $allergyArachide = new Allergy();
-        $allergyArachide->setName('Arachide');
-        $manager->persist($allergyArachide);
+        // ─── Médicaments ─────────────────────────────────────────────────────────
+        // Tableau [name, dci, forme, voie, dosage]
+        $medData = [
+            // Analgésiques / Antipyrétiques
+            ['Doliprane 1000mg',         'Paracétamol',                          'comprimé',                        'orale',                          '1000 mg'],
+            ['Doliprane 500mg',          'Paracétamol',                          'comprimé',                        'orale',                          '500 mg'],
+            ['Efferalgan 1000mg',        'Paracétamol',                          'comprimé effervescent',           'orale',                          '1000 mg'],
+            ['Paracétamol IV 1g/100mL',  'Paracétamol',                          'solution pour perfusion',         'intraveineuse',                  '1000 mg/100 mL'],
+            ['Advil 400mg',              'Ibuprofène',                           'comprimé enrobé',                 'orale',                          '400 mg'],
+            ['Nurofen 400mg',            'Ibuprofène',                           'comprimé enrobé',                 'orale',                          '400 mg'],
+            ['Ibuprofène 200mg',         'Ibuprofène',                           'comprimé',                        'orale',                          '200 mg'],
+            ['Aspégic 100mg',            'Acide acétylsalicylique',              'poudre pour solution buvable',    'orale',                          '100 mg'],
+            ['Kardégic 75mg',            'Acide acétylsalicylique',              'poudre pour solution buvable',    'orale',                          '75 mg'],
+            ['Tramadol 50mg',            'Tramadol',                             'gélule',                          'orale',                          '50 mg'],
+            ['Tramadol LP 100mg',        'Tramadol',                             'comprimé à libération prolongée', 'orale',                          '100 mg'],
+            ['Codoliprane',              'Paracétamol / Codéine',                'comprimé',                        'orale',                          '400 mg / 20 mg'],
+            ['Morphine 10mg/mL',         'Morphine sulfate',                     'solution injectable',             'intraveineuse / sous-cutanée',   '10 mg/mL'],
+            ['Morphine LP 30mg',         'Morphine sulfate',                     'gélule à libération prolongée',   'orale',                          '30 mg'],
+            ['Oxycodone LP 10mg',        'Oxycodone',                            'comprimé à libération prolongée', 'orale',                          '10 mg'],
+            // Antibiotiques
+            ['Amoxicilline 500mg',       'Amoxicilline',                         'gélule',                          'orale',                          '500 mg'],
+            ['Amoxicilline 1g',          'Amoxicilline',                         'comprimé dispersible',            'orale',                          '1000 mg'],
+            ['Augmentin 1g',             'Amoxicilline / Acide clavulanique',    'comprimé',                        'orale',                          '875 mg / 125 mg'],
+            ['Augmentin 500mg',          'Amoxicilline / Acide clavulanique',    'comprimé',                        'orale',                          '500 mg / 62,5 mg'],
+            ['Azithromycine 250mg',      'Azithromycine',                        'comprimé',                        'orale',                          '250 mg'],
+            ['Zithromax 500mg',          'Azithromycine',                        'comprimé',                        'orale',                          '500 mg'],
+            ['Ciprofloxacine 500mg',     'Ciprofloxacine',                       'comprimé',                        'orale',                          '500 mg'],
+            ['Doxycycline 100mg',        'Doxycycline',                          'gélule',                          'orale',                          '100 mg'],
+            ['Ceftriaxone 1g',           'Ceftriaxone',                          'poudre pour solution injectable', 'intraveineuse / intramusculaire', '1000 mg'],
+            ['Métronidazole 500mg',      'Métronidazole',                        'comprimé',                        'orale',                          '500 mg'],
+            ['Métronidazole 500mg IV',   'Métronidazole',                        'solution pour perfusion',         'intraveineuse',                  '500 mg / 100 mL'],
+            ['Vancomycine 500mg',        'Vancomycine',                          'poudre pour solution injectable', 'intraveineuse',                  '500 mg'],
+            ['Clindamycine 300mg',       'Clindamycine',                         'gélule',                          'orale',                          '300 mg'],
+            ['Pénicilline G 1MUI',       'Benzylpénicilline sodique',            'poudre pour solution injectable', 'intraveineuse / intramusculaire', '1 000 000 UI'],
+            ['Gentamicine 80mg/2mL',     'Gentamicine',                          'solution injectable',             'intramusculaire / intraveineuse', '80 mg / 2 mL'],
+            // Cardiovasculaires
+            ['Métoprolol 50mg',          'Métoprolol',                           'comprimé',                        'orale',                          '50 mg'],
+            ['Bisoprolol 5mg',           'Bisoprolol',                           'comprimé',                        'orale',                          '5 mg'],
+            ['Bisoprolol 10mg',          'Bisoprolol',                           'comprimé',                        'orale',                          '10 mg'],
+            ['Amlodipine 5mg',           'Amlodipine',                           'comprimé',                        'orale',                          '5 mg'],
+            ['Amlodipine 10mg',          'Amlodipine',                           'comprimé',                        'orale',                          '10 mg'],
+            ['Ramipril 5mg',             'Ramipril',                             'gélule',                          'orale',                          '5 mg'],
+            ['Lisinopril 10mg',          'Lisinopril',                           'comprimé',                        'orale',                          '10 mg'],
+            ['Valsartan 80mg',           'Valsartan',                            'comprimé',                        'orale',                          '80 mg'],
+            ['Atorvastatine 20mg',       'Atorvastatine',                        'comprimé',                        'orale',                          '20 mg'],
+            ['Atorvastatine 40mg',       'Atorvastatine',                        'comprimé',                        'orale',                          '40 mg'],
+            ['Simvastatine 20mg',        'Simvastatine',                         'comprimé',                        'orale',                          '20 mg'],
+            ['Furosémide 40mg',          'Furosémide',                           'comprimé',                        'orale',                          '40 mg'],
+            ['Furosémide 20mg/2mL',      'Furosémide',                           'solution injectable',             'intraveineuse / intramusculaire', '20 mg / 2 mL'],
+            ['Digoxine 0,25mg',          'Digoxine',                             'comprimé',                        'orale',                          '0,25 mg'],
+            ['Nitroglycérine 0,5mg',     'Trinitrine',                           'comprimé sublingual',             'sublinguale',                    '0,5 mg'],
+            ['Héparine 5000UI/mL',       'Héparine sodique',                     'solution injectable',             'sous-cutanée / intraveineuse',   '5000 UI/mL'],
+            ['Lovenox 40mg',             'Énoxaparine sodique',                  'solution injectable',             'sous-cutanée',                   '40 mg / 0,4 mL'],
+            ['Lovenox 60mg',             'Énoxaparine sodique',                  'solution injectable',             'sous-cutanée',                   '60 mg / 0,6 mL'],
+            ['Préviscan 20mg',           'Fluindione',                           'comprimé quadrisécable',          'orale',                          '20 mg'],
+            ['Xarelto 20mg',             'Rivaroxaban',                          'comprimé',                        'orale',                          '20 mg'],
+            ['Eliquis 5mg',              'Apixaban',                             'comprimé',                        'orale',                          '5 mg'],
+            // Antidiabétiques
+            ['Glucophage 500mg',         'Metformine',                           'comprimé',                        'orale',                          '500 mg'],
+            ['Glucophage 1000mg',        'Metformine',                           'comprimé',                        'orale',                          '1000 mg'],
+            ['Diamicron 80mg',           'Gliclazide',                           'comprimé',                        'orale',                          '80 mg'],
+            ['Lantus 100UI/mL',          'Insuline glargine',                    'solution injectable',             'sous-cutanée',                   '100 UI/mL'],
+            ['Novorapid 100UI/mL',       'Insuline asparte',                     'solution injectable',             'sous-cutanée',                   '100 UI/mL'],
+            ['Victoza 6mg/mL',           'Liraglutide',                          'solution injectable',             'sous-cutanée',                   '6 mg/mL'],
+            // Gastro-entérologie
+            ['Oméprazole 20mg',          'Oméprazole',                           'gélule gastrorésistante',         'orale',                          '20 mg'],
+            ['Oméprazole 40mg IV',       'Oméprazole',                           'poudre pour solution injectable', 'intraveineuse',                  '40 mg'],
+            ['Inexium 40mg',             'Ésoméprazole',                         'comprimé gastrorésistant',        'orale',                          '40 mg'],
+            ['Pantoprazole 40mg',        'Pantoprazole',                         'comprimé gastrorésistant',        'orale',                          '40 mg'],
+            ['Primpéran 10mg',           'Métoclopramide',                       'comprimé',                        'orale',                          '10 mg'],
+            ['Métoclopramide 10mg/2mL',  'Métoclopramide',                       'solution injectable',             'intraveineuse / intramusculaire', '10 mg / 2 mL'],
+            ['Smecta 3g',                'Diosmectite',                          'poudre pour suspension buvable',  'orale',                          '3 g / sachet'],
+            ['Lopéramide 2mg',           'Lopéramide',                           'gélule',                          'orale',                          '2 mg'],
+            ['Duphalac',                 'Lactulose',                            'solution buvable',                'orale',                          '66,5 % (10 g / 15 mL)'],
+            // Respiratoire
+            ['Ventoline 100µg',          'Salbutamol',                           'aérosol doseur pressurisé',       'inhalée',                        '100 µg / dose'],
+            ['Bricanyl 5mg/mL',          'Terbutaline',                          'solution pour nébulisation',      'inhalée / sous-cutanée',         '5 mg/mL'],
+            ['Symbicort 400/12µg',       'Budésonide / Formotérol',              'poudre pour inhalation',          'inhalée',                        '400 µg / 12 µg'],
+            ['Pulmicort 200µg',          'Budésonide',                           'poudre pour inhalation',          'inhalée',                        '200 µg / dose'],
+            ['Spiriva 18µg',             'Tiotropium',                           'poudre pour inhalation',          'inhalée',                        '18 µg'],
+            ['Atrovent 20µg',            'Ipratropium',                          'solution pour nébulisation',      'inhalée',                        '20 µg / dose'],
+            // Neurologie / Psychiatrie
+            ['Zoloft 50mg',              'Sertraline',                           'comprimé',                        'orale',                          '50 mg'],
+            ['Prozac 20mg',              'Fluoxétine',                           'gélule',                          'orale',                          '20 mg'],
+            ['Valdoxan 25mg',            'Agomélatine',                          'comprimé',                        'orale',                          '25 mg'],
+            ['Venlafaxine LP 75mg',      'Venlafaxine',                          'gélule à libération prolongée',   'orale',                          '75 mg'],
+            ['Valium 5mg',               'Diazépam',                             'comprimé',                        'orale',                          '5 mg'],
+            ['Temesta 1mg',              'Lorazépam',                            'comprimé',                        'orale',                          '1 mg'],
+            ['Diazépam 10mg/2mL',        'Diazépam',                             'solution injectable',             'intraveineuse / intramusculaire', '10 mg / 2 mL'],
+            ['Keppra 500mg',             'Lévétiracétam',                        'comprimé',                        'orale',                          '500 mg'],
+            ['Keppra 500mg IV',          'Lévétiracétam',                        'solution pour perfusion',         'intraveineuse',                  '500 mg / 100 mL'],
+            ['Tégrétol 200mg',           'Carbamazépine',                        'comprimé',                        'orale',                          '200 mg'],
+            ['Rispéridone 2mg',          'Rispéridone',                          'comprimé',                        'orale',                          '2 mg'],
+            ['Haldol 5mg/mL',            'Halopéridol',                          'solution injectable',             'intramusculaire',                '5 mg/mL'],
+            // Endocrinologie / Hormones
+            ['Levothyrox 100µg',         'Lévothyroxine sodique',                'comprimé',                        'orale',                          '100 µg'],
+            ['Levothyrox 50µg',          'Lévothyroxine sodique',                'comprimé',                        'orale',                          '50 µg'],
+            ['Solupred 20mg',            'Prednisolone',                         'comprimé orodispersible',         'orale',                          '20 mg'],
+            ['Medrol 16mg',              'Méthylprednisolone',                   'comprimé',                        'orale',                          '16 mg'],
+            ['Solu-Médrol 40mg',         'Méthylprednisolone',                   'poudre pour solution injectable', 'intraveineuse / intramusculaire', '40 mg'],
+            ['Hydrocortisone 20mg',      'Hydrocortisone',                       'comprimé',                        'orale',                          '20 mg'],
+            ['Solucortef 100mg',         'Hydrocortisone',                       'poudre pour solution injectable', 'intraveineuse / intramusculaire', '100 mg'],
+            // Vitamines / Suppléments
+            ['Uvedose 100 000 UI',       'Cholécalciférol (Vitamine D3)',         'solution buvable',                'orale',                          '100 000 UI / ampoule'],
+            ['Calcium/Vit D3 500/400',   'Carbonate de calcium / Cholécalciférol','comprimé à croquer',             'orale',                          '500 mg / 400 UI'],
+            ['Tardyferon 80mg',          'Sulfate ferreux',                       'comprimé enrobé',                'orale',                          '80 mg Fe²⁺'],
+            ['Acide folique 5mg',        'Acide folique',                        'comprimé',                        'orale',                          '5 mg'],
+            ['Vitamine B12 1000µg',      'Cyanocobalamine',                      'solution injectable',             'intramusculaire',                '1000 µg / 2 mL'],
+            ['Bicarbonate de Na 14‰',    'Bicarbonate de sodium',                'solution pour perfusion',         'intraveineuse',                  '14 g / L'],
+            // Anesthésie / Réanimation
+            ['Diprivan 10mg/mL',         'Propofol',                             'émulsion pour injection',         'intraveineuse',                  '10 mg/mL'],
+            ['Kétamine 50mg/mL',         'Kétamine',                             'solution injectable',             'intraveineuse / intramusculaire', '50 mg/mL'],
+            ['Midazolam 1mg/mL',         'Midazolam',                            'solution injectable',             'intraveineuse / intramusculaire', '1 mg/mL'],
+            ['Midazolam 5mg/mL',         'Midazolam',                            'solution injectable',             'intraveineuse / intramusculaire', '5 mg/mL'],
+            ['Fentanyl 50µg/mL',         'Fentanyl',                             'solution injectable',             'intraveineuse',                  '50 µg/mL'],
+            ['Sufentanil 5µg/mL',        'Sufentanil',                           'solution injectable',             'intraveineuse',                  '5 µg/mL'],
+            ['Atropine 0,5mg/mL',        'Atropine',                             'solution injectable',             'intraveineuse / intramusculaire', '0,5 mg/mL'],
+            ['Adrénaline 1mg/mL',        'Épinéphrine',                          'solution injectable',             'intraveineuse / intramusculaire', '1 mg/mL'],
+            ['Noradrénaline 1mg/mL',     'Noradrénaline',                        'solution à diluer pour perfusion','intraveineuse',                  '1 mg/mL'],
+            ['Succinylcholine 20mg/mL',  'Suxaméthonium',                        'solution injectable',             'intraveineuse',                  '20 mg/mL'],
+            ['Rocuronium 10mg/mL',       'Rocuronium',                           'solution injectable',             'intraveineuse',                  '10 mg/mL'],
+            // Anti-infectieux divers
+            ['Aciclovir 200mg',          'Aciclovir',                            'comprimé',                        'orale',                          '200 mg'],
+            ['Valaciclovir 500mg',       'Valaciclovir',                         'comprimé',                        'orale',                          '500 mg'],
+            ['Aciclovir 250mg IV',       'Aciclovir',                            'poudre pour solution injectable', 'intraveineuse',                  '250 mg'],
+            ['Tamiflu 75mg',             'Oseltamivir',                          'gélule',                          'orale',                          '75 mg'],
+            // Antihistaminiques
+            ['Zyrtec 10mg',              'Cétirizine',                           'comprimé',                        'orale',                          '10 mg'],
+            ['Aerius 5mg',               'Desloratadine',                        'comprimé',                        'orale',                          '5 mg'],
+            ['Polaramine 2mg',           'Dexchlorphéniramine',                  'comprimé',                        'orale',                          '2 mg'],
+            // Rhumatologie
+            ['Allopurinol 300mg',        'Allopurinol',                          'comprimé',                        'orale',                          '300 mg'],
+            ['Colchicine 1mg',           'Colchicine',                           'comprimé',                        'orale',                          '1 mg'],
+            ['Méthotrexate 2,5mg',       'Méthotrexate',                         'comprimé',                        'orale',                          '2,5 mg'],
+        ];
 
-        $allergyLatex = new Allergy();
-        $allergyLatex->setName('Latex');
-        $manager->persist($allergyLatex);
+        /** @var Medicine[] $medicines */
+        $medicines = [];
+        foreach ($medData as [$name, $dci, $form, $route, $dosage]) {
+            $med = (new Medicine())
+                ->setName($name)
+                ->setDci($dci)
+                ->setPharmaceuticalForm($form)
+                ->setRouteOfAdministration($route)
+                ->setDosage($dosage)
+                ->setMarketingStatus('Commercialisé');
+            $manager->persist($med);
+            $medicines[$name] = $med;
+        }
 
-        // Create Medicines
-        $medDoliprane = new Medicine();
-        $medDoliprane->setName('Doliprane 1000mg');
-        $manager->persist($medDoliprane);
+        // ─── Pathologies ──────────────────────────────────────────────────────────
+        $pathologyHTA = (new Pathology())
+            ->setName('Hypertension artérielle')
+            ->setChronicPerDay(1)->setDurationBetweenTakes(24);
+        $pathologyDiabete = (new Pathology())
+            ->setName('Diabète de type 2')
+            ->setChronicPerDay(2)->setDurationBetweenTakes(12);
+        $pathologyAngine = (new Pathology())
+            ->setName('Angine bactérienne')
+            ->setChronicPerDay(3)->setDurationBetweenTakes(8);
+        $pathologyIC = (new Pathology())
+            ->setName('Insuffisance cardiaque')
+            ->setChronicPerDay(2)->setDurationBetweenTakes(12);
+        foreach ([$pathologyHTA, $pathologyDiabete, $pathologyAngine, $pathologyIC] as $p) {
+            $manager->persist($p);
+        }
 
-        $medAmoxicilline = new Medicine();
-        $medAmoxicilline->setName('Amoxicilline 500mg');
-        $manager->persist($medAmoxicilline);
-
-        $medIbuprofene = new Medicine();
-        $medIbuprofene->setName('Ibuprofène 400mg');
-        $manager->persist($medIbuprofene);
-
-        $medAspirine = new Medicine();
-        $medAspirine->setName('Aspirine 100mg');
-        $manager->persist($medAspirine);
-
-        // Create Patients
-        $patient1 = new Patient();
-        $patient1->setLastname('Dupont');
-        $patient1->setFirstname('Jean');
-        $patient1->setGender('M');
-        $patient1->setEmail('jean.dupont@example.com');
-        $patient1->setStreet('12 rue de la Paix');
-        $patient1->setPhoneNumber('0612345678');
-        $patient1->addAllergy($allergyPenicilline);
+        // ─── Patients ─────────────────────────────────────────────────────────────
+        $patient1 = (new Patient())
+            ->setLastname('Dupont')->setFirstname('Jean')->setGender('M')
+            ->setBirthdate(new \DateTime('1965-03-12'))
+            ->setNss('1650312075234')->setBloodType('A+')
+            ->setEmail('jean.dupont@example.com')
+            ->setStreet('12 rue de la Paix')->setCity('Paris')->setPostalCode('75001')
+            ->setPhoneNumber('0612345678')
+            ->setEmergencyContactName('Dupont Martine')->setEmergencyContactPhone('0698765432')
+            ->setTreatingDoctor($doctor1)
+            ->addAllergy($allergyPenicilline);
         $manager->persist($patient1);
 
-        $patient2 = new Patient();
-        $patient2->setLastname('Lefebvre');
-        $patient2->setFirstname('Marie');
-        $patient2->setGender('F');
-        $patient2->setEmail('marie.lefebvre@example.com');
-        $patient2->setStreet('34 avenue Victor Hugo');
-        $patient2->setPhoneNumber('0623456789');
-        $patient2->addAllergy($allergyLatex);
+        $patient2 = (new Patient())
+            ->setLastname('Lefebvre')->setFirstname('Marie')->setGender('F')
+            ->setBirthdate(new \DateTime('1978-07-24'))
+            ->setNss('2780724083612')->setBloodType('O-')
+            ->setEmail('marie.lefebvre@example.com')
+            ->setStreet('34 avenue Victor Hugo')->setCity('Lyon')->setPostalCode('69001')
+            ->setPhoneNumber('0623456789')
+            ->setTreatingDoctor($doctor2)
+            ->addAllergy($allergyLatex);
         $manager->persist($patient2);
 
-        $patient3 = new Patient();
-        $patient3->setLastname('Moreau');
-        $patient3->setFirstname('Paul');
-        $patient3->setGender('M');
-        $patient3->setEmail('paul.moreau@example.com');
-        $patient3->setStreet('56 boulevard Voltaire');
-        $patient3->setPhoneNumber('0634567890');
+        $patient3 = (new Patient())
+            ->setLastname('Moreau')->setFirstname('Paul')->setGender('M')
+            ->setBirthdate(new \DateTime('1990-11-05'))
+            ->setNss('1901105049871')->setBloodType('B+')
+            ->setEmail('paul.moreau@example.com')
+            ->setStreet('56 boulevard Voltaire')->setCity('Marseille')->setPostalCode('13001')
+            ->setPhoneNumber('0634567890');
         $manager->persist($patient3);
 
-        $patient4 = new Patient();
-        $patient4->setLastname('Petit');
-        $patient4->setFirstname('Claire');
-        $patient4->setGender('F');
-        $patient4->setEmail('claire.petit@example.com');
-        $patient4->setStreet('78 rue du Commerce');
-        $patient4->setPhoneNumber('0645678901');
-        $patient4->addAllergy($allergyArachide);
-        $patient4->addAllergy($allergyLatex);
+        $patient4 = (new Patient())
+            ->setLastname('Petit')->setFirstname('Claire')->setGender('F')
+            ->setBirthdate(new \DateTime('2002-02-18'))
+            ->setNss('2020218091234')->setBloodType('AB+')
+            ->setEmail('claire.petit@example.com')
+            ->setStreet('78 rue du Commerce')->setCity('Bordeaux')->setPostalCode('33000')
+            ->setPhoneNumber('0645678901')
+            ->setEmergencyContactName('Petit Robert')->setEmergencyContactPhone('0611223344')
+            ->addAllergy($allergyArachide)->addAllergy($allergyLatex);
         $manager->persist($patient4);
+
+        $patient5 = (new Patient())
+            ->setLastname('Renard')->setFirstname('Isabelle')->setGender('F')
+            ->setBirthdate(new \DateTime('1955-06-30'))
+            ->setNss('2550630067891')->setBloodType('A-')
+            ->setEmail('isabelle.renard@example.com')
+            ->setStreet('9 rue des Lilas')->setCity('Toulouse')->setPostalCode('31000')
+            ->setPhoneNumber('0656789012')
+            ->setTreatingDoctor($doctor1)
+            ->addAllergy($allergyContraste);
+        $manager->persist($patient5);
 
         $manager->flush();
 
-        echo "Fixtures loaded successfully!\n";
-        echo "Admin user: admin / admin123\n";
-        echo "Doctor 1: dr.martin / password123\n";
-        echo "Doctor 2: dr.dubois / password123\n";
-        echo "Nurse: inf.bernard / password123\n";
+        // ─── Consultations ────────────────────────────────────────────────────────
+        $consult1 = (new Consultation())
+            ->setConsultationDate(new \DateTime('2026-01-15 09:30:00'))
+            ->setPatient($patient1)->setUser($doctor1)
+            ->setDetails('Douleurs thoraciques. ECG réalisé, résultats dans les normes. TA : 155/95.')
+            ->setRecommendations('Surveillance tensionnelle quotidienne. Introduction Bisoprolol 5mg.')
+            ->setPrice('45.00');
+        $manager->persist($consult1);
+
+        $consult2 = (new Consultation())
+            ->setConsultationDate(new \DateTime('2026-02-03 14:00:00'))
+            ->setPatient($patient2)->setUser($doctor2)
+            ->setDetails('Suivi diabète. HbA1c à 7,2%. Bonne compliance thérapeutique.')
+            ->setRecommendations('Continuer Glucophage 1000mg. Bilan annuel.')
+            ->setPrice('25.00');
+        $manager->persist($consult2);
+
+        $consult3 = (new Consultation())
+            ->setConsultationDate(new \DateTime('2026-03-10 10:00:00'))
+            ->setPatient($patient4)->setUser($doctor2)
+            ->setDetails('Angine bactérienne confirmée par test rapide à streptocoque.')
+            ->setRecommendations('Azithromycine 500mg (allergie Pénicillines). Repos 3 jours.')
+            ->setPrice('25.00');
+        $manager->persist($consult3);
+
+        $consult4 = (new Consultation())
+            ->setConsultationDate(new \DateTime('2026-04-22 11:30:00'))
+            ->setPatient($patient5)->setUser($doctor1)
+            ->setDetails('Suivi insuffisance cardiaque. Œdèmes des membres inférieurs. FC 88 bpm.')
+            ->setRecommendations('Majoration Furosémide 40mg → 80mg. Pesée quotidienne.')
+            ->setPrice('45.00');
+        $manager->persist($consult4);
+
+        $manager->flush();
+
+        // ─── Traitements ──────────────────────────────────────────────────────────
+        $treatment1 = (new Treatment())
+            ->setName('Traitement HTA — bêtabloquant')
+            ->setNumberOfIntakes(1)
+            ->setPosology('1 comprimé le matin au lever')
+            ->addMedicine($medicines['Bisoprolol 5mg'])
+            ->addPathology($pathologyHTA);
+        $manager->persist($treatment1);
+
+        $treatment2 = (new Treatment())
+            ->setName('Antibiothérapie angine — macrolide')
+            ->setNumberOfIntakes(1)
+            ->setPosology('1 comprimé par jour pendant 5 jours')
+            ->addMedicine($medicines['Zithromax 500mg'])
+            ->addPathology($pathologyAngine);
+        $manager->persist($treatment2);
+
+        $treatment3 = (new Treatment())
+            ->setName('Traitement diabète — biguanide')
+            ->setNumberOfIntakes(2)
+            ->setPosology('1 comprimé matin et soir au cours des repas')
+            ->addMedicine($medicines['Glucophage 1000mg'])
+            ->addPathology($pathologyDiabete);
+        $manager->persist($treatment3);
+
+        $treatment4 = (new Treatment())
+            ->setName('Traitement IC — diurétique')
+            ->setNumberOfIntakes(1)
+            ->setPosology('1 comprimé le matin')
+            ->addMedicine($medicines['Furosémide 40mg'])
+            ->addMedicine($medicines['Bisoprolol 5mg'])
+            ->addPathology($pathologyIC);
+        $manager->persist($treatment4);
+
+        $treatment5 = (new Treatment())
+            ->setName('Analgésie palier 1')
+            ->setNumberOfIntakes(3)
+            ->setPosology('1 comprimé toutes les 6 à 8 heures si douleur — max 4g/24h')
+            ->addMedicine($medicines['Doliprane 1000mg']);
+        $manager->persist($treatment5);
+
+        $manager->flush();
+
+        // ─── Prescriptions ────────────────────────────────────────────────────────
+        $prescription1 = (new Prescription())
+            ->setNumber('ORD-2026-001')
+            ->setConsultation($consult1)->setUser($doctor1)
+            ->addTreatment($treatment1)
+            ->addTreatment($treatment5);
+        $manager->persist($prescription1);
+
+        $prescription2 = (new Prescription())
+            ->setNumber('ORD-2026-002')
+            ->setConsultation($consult3)->setUser($doctor2)
+            ->addTreatment($treatment2);
+        $manager->persist($prescription2);
+
+        $prescription3 = (new Prescription())
+            ->setNumber('ORD-2026-003')
+            ->setConsultation($consult2)->setUser($doctor2)
+            ->addTreatment($treatment3);
+        $manager->persist($prescription3);
+
+        $prescription4 = (new Prescription())
+            ->setNumber('ORD-2026-004')
+            ->setConsultation($consult4)->setUser($doctor1)
+            ->addTreatment($treatment4);
+        $manager->persist($prescription4);
+
+        // ─── Séjours ──────────────────────────────────────────────────────────────
+        $stay1 = (new Stay())
+            ->setStartDate(new \DateTime('2026-01-20'))
+            ->setEndDate(new \DateTime('2026-01-25'))
+            ->setRoom('Cardio-12')
+            ->setPatient($patient1)->setService($serviceCardiologie)
+            ->setObservation('Surveillance post-crise. Monitoring cardiaque continu.');
+        $manager->persist($stay1);
+
+        $stay2 = (new Stay())
+            ->setStartDate(new \DateTime('2026-03-15'))
+            ->setPatient($patient3)->setService($serviceUrgences)
+            ->setRoom('Urgences-5');
+        $manager->persist($stay2);
+
+        $stay3 = (new Stay())
+            ->setStartDate(new \DateTime('2026-05-10'))
+            ->setEndDate(new \DateTime('2026-05-17'))
+            ->setRoom('Chir-8')
+            ->setPatient($patient5)->setService($serviceChirurgie)
+            ->setObservation('Hospitalisation pour cholécystectomie laparoscopique.');
+        $manager->persist($stay3);
+
+        $manager->flush();
+
+        // ─── Observations ─────────────────────────────────────────────────────────
+        $obs1 = (new Observation())
+            ->setObservationDate(new \DateTime('2026-01-21 08:00:00'))
+            ->setNote('TA : 130/85. Patient reposé. FC : 68 bpm. Traitement bien toléré.')
+            ->setStay($stay1)->setUser($nurse1);
+        $manager->persist($obs1);
+
+        $obs2 = (new Observation())
+            ->setObservationDate(new \DateTime('2026-01-22 08:00:00'))
+            ->setNote('Légère amélioration. FC : 72 bpm. Légère dyspnée d\'effort résiduelle.')
+            ->setStay($stay1)->setUser($nurse1);
+        $manager->persist($obs2);
+
+        $obs3 = (new Observation())
+            ->setObservationDate(new \DateTime('2026-05-12 07:30:00'))
+            ->setNote('J+2 post-opératoire. Cicatrice propre. Transit repris. Légère douleur EVA 3/10.')
+            ->setStay($stay3)->setUser($nurse1);
+        $manager->persist($obs3);
+
+        // ─── Rendez-vous ──────────────────────────────────────────────────────────
+        $appt1 = (new Appointment())
+            ->setPatient($patient1)->setDoctor($doctor1)
+            ->setScheduledAt(new \DateTime('2026-06-15 09:00:00'))
+            ->setDurationMinutes(30)->setReason('Bilan cardiologique de suivi')
+            ->setStatus('scheduled');
+        $manager->persist($appt1);
+
+        $appt2 = (new Appointment())
+            ->setPatient($patient2)->setDoctor($doctor2)
+            ->setScheduledAt(new \DateTime('2026-06-10 14:30:00'))
+            ->setDurationMinutes(20)->setReason('Renouvellement ordonnance Glucophage')
+            ->setStatus('scheduled');
+        $manager->persist($appt2);
+
+        $appt3 = (new Appointment())
+            ->setPatient($patient3)->setDoctor($doctor2)
+            ->setScheduledAt(new \DateTime('2026-05-20 11:00:00'))
+            ->setDurationMinutes(30)->setReason('Première consultation')
+            ->setStatus('completed')
+            ->setNotes('Bilan sanguin demandé. RDV de suivi dans 3 semaines.');
+        $manager->persist($appt3);
+
+        $appt4 = (new Appointment())
+            ->setPatient($patient5)->setDoctor($doctor1)
+            ->setScheduledAt(new \DateTime('2026-06-20 10:00:00'))
+            ->setDurationMinutes(45)->setReason('Consultation post-opératoire — suivi IC')
+            ->setStatus('scheduled');
+        $manager->persist($appt4);
+
+        // ─── Examens médicaux ─────────────────────────────────────────────────────
+        $exam1 = (new MedicalExam())
+            ->setPatient($patient1)->setPrescribedBy($doctor1)
+            ->setType('ecg')
+            ->setRequestDate(new \DateTime('2026-01-15'))
+            ->setResultDate(new \DateTime('2026-01-15'))
+            ->setDescription('ECG de repos 12 dérivations')
+            ->setResults('Rythme sinusal régulier. Pas d\'anomalie de repolarisation. FC : 78 bpm.')
+            ->setConsultation($consult1);
+        $manager->persist($exam1);
+
+        $exam2 = (new MedicalExam())
+            ->setPatient($patient3)->setPrescribedBy($doctor2)
+            ->setType('blood_test')
+            ->setRequestDate(new \DateTime('2026-05-20'))
+            ->setDescription('NFS, bilan lipidique, glycémie à jeun, HbA1c, ionogramme');
+        $manager->persist($exam2);
+
+        $exam3 = (new MedicalExam())
+            ->setPatient($patient5)->setPrescribedBy($doctor1)
+            ->setType('imaging')
+            ->setRequestDate(new \DateTime('2026-04-20'))
+            ->setResultDate(new \DateTime('2026-04-25'))
+            ->setDescription('Échographie abdominale — vésicule biliaire')
+            ->setResults('Lithiase vésiculaire multiple. Plus grosse à 18mm. Pas de dilatation des voies biliaires.')
+            ->setConsultation($consult4);
+        $manager->persist($exam3);
+
+        $exam4 = (new MedicalExam())
+            ->setPatient($patient2)->setPrescribedBy($doctor2)
+            ->setType('blood_test')
+            ->setRequestDate(new \DateTime('2026-02-03'))
+            ->setResultDate(new \DateTime('2026-02-05'))
+            ->setDescription('Bilan diabétologique trimestriel')
+            ->setResults('HbA1c 7,2%. Glycémie à jeun 1,28 g/L. Créatinine 82 µmol/L. DFG > 60.')
+            ->setConsultation($consult2);
+        $manager->persist($exam4);
+
+        $manager->flush();
+
+        // ─── Antécédents médicaux ─────────────────────────────────────────────────
+        $history1 = (new MedicalHistory())
+            ->setPatient($patient1)->setRecordedBy($doctor1)
+            ->setType('medical')
+            ->setDescription('Hypertension artérielle essentielle traitée depuis 2018')
+            ->setDiagnosisYear(2018)->setIsActive(true);
+        $manager->persist($history1);
+
+        $history2 = (new MedicalHistory())
+            ->setPatient($patient1)->setRecordedBy($doctor1)
+            ->setType('surgical')
+            ->setDescription('Appendicectomie en 1995')
+            ->setDiagnosisYear(1995)->setIsActive(false);
+        $manager->persist($history2);
+
+        $history3 = (new MedicalHistory())
+            ->setPatient($patient2)->setRecordedBy($doctor2)
+            ->setType('medical')
+            ->setDescription('Diabète de type 2 diagnostiqué en 2015, traité par Metformine')
+            ->setDiagnosisYear(2015)->setIsActive(true);
+        $manager->persist($history3);
+
+        $history4 = (new MedicalHistory())
+            ->setPatient($patient2)->setRecordedBy($doctor2)
+            ->setType('family')
+            ->setDescription('Père : diabète de type 2. Mère : HTA. Antécédents cardiovasculaires familiaux.')
+            ->setIsActive(true);
+        $manager->persist($history4);
+
+        $history5 = (new MedicalHistory())
+            ->setPatient($patient5)->setRecordedBy($doctor1)
+            ->setType('medical')
+            ->setDescription('Insuffisance cardiaque systolique (FEVG 40%) depuis 2020')
+            ->setDiagnosisYear(2020)->setIsActive(true);
+        $manager->persist($history5);
+
+        $history6 = (new MedicalHistory())
+            ->setPatient($patient5)->setRecordedBy($doctor1)
+            ->setType('surgical')
+            ->setDescription('Cholécystectomie laparoscopique — mai 2026')
+            ->setDiagnosisYear(2026)->setIsActive(true);
+        $manager->persist($history6);
+
+        // ─── Diagnostics ──────────────────────────────────────────────────────────
+        $diagnosis1 = (new Diagnosis())
+            ->setPatient($patient1)->setPhysician($doctor1)
+            ->setConsultation($consult1)
+            ->setIcd10Code('I10')->setLabel('Hypertension artérielle essentielle')
+            ->setType('principal')->setCertainty('confirmed')
+            ->setDiagnosedAt(new \DateTime('2026-01-15'));
+        $manager->persist($diagnosis1);
+
+        $diagnosis2 = (new Diagnosis())
+            ->setPatient($patient2)->setPhysician($doctor2)
+            ->setConsultation($consult2)
+            ->setIcd10Code('E11')->setLabel('Diabète de type 2, équilibré')
+            ->setType('principal')->setCertainty('confirmed')
+            ->setDiagnosedAt(new \DateTime('2026-02-03'));
+        $manager->persist($diagnosis2);
+
+        $diagnosis3 = (new Diagnosis())
+            ->setPatient($patient4)->setPhysician($doctor2)
+            ->setConsultation($consult3)
+            ->setIcd10Code('J03.0')->setLabel('Amygdalite streptococcique aiguë')
+            ->setType('principal')->setCertainty('confirmed')
+            ->setDiagnosedAt(new \DateTime('2026-03-10'));
+        $manager->persist($diagnosis3);
+
+        $diagnosis4 = (new Diagnosis())
+            ->setPatient($patient5)->setPhysician($doctor1)
+            ->setConsultation($consult4)->setStay($stay3)
+            ->setIcd10Code('I50.0')->setLabel('Insuffisance cardiaque congestive')
+            ->setType('principal')->setCertainty('confirmed')
+            ->setDiagnosedAt(new \DateTime('2026-04-22'));
+        $manager->persist($diagnosis4);
+
+        $diagnosis5 = (new Diagnosis())
+            ->setPatient($patient5)->setPhysician($surgeon)
+            ->setStay($stay3)
+            ->setIcd10Code('K80.2')->setLabel('Cholécystolithiase — lithiase vésiculaire')
+            ->setType('associated')->setCertainty('confirmed')
+            ->setDiagnosedAt(new \DateTime('2026-05-10'));
+        $manager->persist($diagnosis5);
+
+        $manager->flush();
+
+        // ─── Constantes vitales ───────────────────────────────────────────────────
+        $vs1 = (new VitalSign())
+            ->setPatient($patient1)->setStay($stay1)->setRecordedBy($nurse1)
+            ->setRecordedAt(new \DateTime('2026-01-21 07:00:00'))
+            ->setTemperature('36.8')->setSystolicBp(142)->setDiastolicBp(88)
+            ->setHeartRate(74)->setOxygenSaturation('97.0')
+            ->setRespiratoryRate(16)->setWeight('82.5')->setHeight('175.0')
+            ->setPainScore(2);
+        $manager->persist($vs1);
+
+        $vs2 = (new VitalSign())
+            ->setPatient($patient1)->setStay($stay1)->setRecordedBy($nurse1)
+            ->setRecordedAt(new \DateTime('2026-01-22 07:00:00'))
+            ->setTemperature('36.6')->setSystolicBp(135)->setDiastolicBp(82)
+            ->setHeartRate(70)->setOxygenSaturation('98.0')
+            ->setRespiratoryRate(15)->setPainScore(1);
+        $manager->persist($vs2);
+
+        $vs3 = (new VitalSign())
+            ->setPatient($patient5)->setStay($stay3)->setRecordedBy($nurse1)
+            ->setRecordedAt(new \DateTime('2026-05-11 08:00:00'))
+            ->setTemperature('37.2')->setSystolicBp(118)->setDiastolicBp(72)
+            ->setHeartRate(82)->setOxygenSaturation('96.0')
+            ->setRespiratoryRate(18)->setWeight('71.0')->setHeight('162.0')
+            ->setPainScore(3)->setNotes('J+1 post-op. Douleur au site opératoire. EVA 3/10.');
+        $manager->persist($vs3);
+
+        $vs4 = (new VitalSign())
+            ->setPatient($patient5)->setStay($stay3)->setRecordedBy($nurse1)
+            ->setRecordedAt(new \DateTime('2026-05-13 08:00:00'))
+            ->setTemperature('36.9')->setSystolicBp(122)->setDiastolicBp(74)
+            ->setHeartRate(78)->setOxygenSaturation('97.5')
+            ->setRespiratoryRate(16)->setPainScore(1);
+        $manager->persist($vs4);
+
+        // ─── Interventions chirurgicales ──────────────────────────────────────────
+        $op1 = (new SurgicalOperation())
+            ->setPatient($patient5)->setStay($stay3)
+            ->setLeadSurgeon($surgeon)->setAnesthesiologist($anesthesio)
+            ->setOperationType('Cholécystectomie laparoscopique')
+            ->setStatus('performed')
+            ->setScheduledAt(new \DateTime('2026-05-11 08:00:00'))
+            ->setPerformedAt(new \DateTime('2026-05-11 08:30:00'))
+            ->setDurationMinutes(55)
+            ->setOperatingRoom('Bloc-3')
+            ->setAnesthesiaType('générale')
+            ->setCcamCode('HHFA016')
+            ->setPreoperativeNotes('Bilan préopératoire complet. ECG normal. Anesthésie générale programmée. Allergie produit de contraste notée.')
+            ->setOperativeReport('Abord laparoscopique en 4 trocarts. Vésicule biliaire lithiasique retirée. Pas de conversion. Hémostase soigneuse. Fermeture plan par plan.')
+            ->setComplications(null);
+        $manager->persist($op1);
+
+        $op2 = (new SurgicalOperation())
+            ->setPatient($patient3)->setStay($stay2)
+            ->setLeadSurgeon($surgeon)->setAnesthesiologist($anesthesio)
+            ->setOperationType('Appendicectomie laparoscopique')
+            ->setStatus('performed')
+            ->setScheduledAt(new \DateTime('2026-03-15 14:00:00'))
+            ->setPerformedAt(new \DateTime('2026-03-15 14:15:00'))
+            ->setDurationMinutes(40)
+            ->setOperatingRoom('Bloc-1')
+            ->setAnesthesiaType('générale')
+            ->setCcamCode('HHFA004')
+            ->setOperativeReport('Appendicite phlegmoneuse. Appendicectomie laparoscopique sans complication. Antibioprophylaxie per-opératoire.');
+        $manager->persist($op2);
+
+        $manager->flush();
+
+        echo "\n=== Fixtures chargées avec succès ! ===\n";
+        echo sprintf("  - %d médicaments créés\n", count($medData));
+        echo "  - 5 patients, 6 utilisateurs, 4 consultations\n";
+        echo "  - 2 interventions chirurgicales, 4 constantes vitales\n";
+        echo "  - 6 antécédents, 5 diagnostics\n";
+        echo "\nComptes :\n";
+        echo "  admin       / admin123\n";
+        echo "  dr.martin   / password123 (Cardiologue)\n";
+        echo "  dr.dubois   / password123 (Médecin Généraliste)\n";
+        echo "  dr.leroy    / password123 (Chirurgien)\n";
+        echo "  dr.bernard.a/ password123 (Anesthésiologiste)\n";
+        echo "  inf.bernard / password123 (Infirmier)\n";
     }
 }

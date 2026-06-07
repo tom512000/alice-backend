@@ -13,7 +13,8 @@ down: ## Arrête les conteneurs Docker
 build: ## Construit les images Docker
 	docker-compose build --no-cache
 
-start: up ## Alias pour up
+start: up ## Alias pour up.000000
+
 
 stop: down ## Alias pour down
 

@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -10,6 +12,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use App\Repository\UserRepository;
+use App\State\UserPasswordHasherProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -17,21 +20,39 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
+#[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
-        new GetCollection(),
-        new Get(),
-        new Post(),
-        new Put(),
-        new Patch(),
-        new Delete()
+        new GetCollection(security: 'is_granted("ROLE_ADMIN") or is_granted("ROLE_DOCTOR")'),
+        new Get(security: 'is_granted("ROLE_ADMIN") or object == user'),
+        new Post(
+            security: 'is_granted("ROLE_ADMIN")',
+            processor: UserPasswordHasherProcessor::class
+        ),
+        new Put(
+            security: 'is_granted("ROLE_ADMIN")',
+            processor: UserPasswordHasherProcessor::class
+        ),
+        new Patch(
+            security: 'is_granted("ROLE_ADMIN")',
+            processor: UserPasswordHasherProcessor::class
+        ),
+        new Delete(security: 'is_granted("ROLE_ADMIN")'),
     ],
     normalizationContext: ['groups' => ['user:read']],
     denormalizationContext: ['groups' => ['user:write']]
 )]
+#[ApiFilter(SearchFilter::class, properties: [
+    'lastname' => 'ipartial',
+    'firstname' => 'ipartial',
+    'login' => 'ipartial',
+    'specialty.name' => 'exact',
+    'service.serviceName' => 'exact',
+])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
@@ -42,6 +63,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(length: 180, unique: true)]
     #[Groups(['user:read', 'user:write'])]
+    #[Assert\NotBlank(message: 'Le login est obligatoire')]
+    #[Assert\Length(min: 3, max: 180)]
     private ?string $login = null;
 
     #[ORM\Column]
@@ -49,15 +72,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private array $roles = [];
 
     #[ORM\Column]
-    #[Groups(['user:write'])]
     private ?string $password = null;
+
+    #[Groups(['user:write'])]
+    #[Assert\Length(min: 8, minMessage: 'Le mot de passe doit faire au moins 8 caractères')]
+    private ?string $plainPassword = null;
 
     #[ORM\Column(length: 100)]
     #[Groups(['user:read', 'user:write'])]
+    #[Assert\NotBlank(message: 'Le nom est obligatoire')]
     private ?string $lastname = null;
 
     #[ORM\Column(length: 100)]
     #[Groups(['user:read', 'user:write'])]
+    #[Assert\NotBlank(message: 'Le prénom est obligatoire')]
     private ?string $firstname = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
@@ -66,6 +94,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(length: 10, nullable: true)]
     #[Groups(['user:read', 'user:write'])]
+    #[Assert\Choice(choices: ['M', 'F', 'O'], message: 'Genre invalide (M, F ou O)')]
     private ?string $gender = null;
 
     #[ORM\Column(length: 50, nullable: true)]
@@ -75,6 +104,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(targetEntity: Specialty::class, inversedBy: 'users')]
     #[Groups(['user:read', 'user:write'])]
     private ?Specialty $specialty = null;
+
+    #[ORM\ManyToOne(targetEntity: Service::class, inversedBy: 'users')]
+    #[Groups(['user:read', 'user:write'])]
+    private ?Service $service = null;
 
     #[ORM\OneToMany(targetEntity: Observation::class, mappedBy: 'user', cascade: ['persist', 'remove'])]
     #[Groups(['user:read'])]
@@ -92,9 +125,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['user:read'])]
     private Collection $holidays;
 
-    #[ORM\ManyToOne(targetEntity: Service::class, inversedBy: 'users')]
-    #[Groups(['user:read', 'user:write'])]
-    private ?Service $service = null;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    #[Groups(['user:read'])]
+    private ?\DateTimeInterface $createdAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    #[Groups(['user:read'])]
+    private ?\DateTimeInterface $updatedAt = null;
 
     public function __construct()
     {
@@ -104,26 +141,25 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->holidays = new ArrayCollection();
     }
 
-    public function getId(): ?int
+    #[ORM\PrePersist]
+    public function initTimestamps(): void
     {
-        return $this->id;
+        $this->createdAt = new \DateTime();
+        $this->updatedAt = new \DateTime();
     }
 
-    public function getLogin(): ?string
+    #[ORM\PreUpdate]
+    public function updateTimestamp(): void
     {
-        return $this->login;
+        $this->updatedAt = new \DateTime();
     }
 
-    public function setLogin(string $login): static
-    {
-        $this->login = $login;
-        return $this;
-    }
+    public function getId(): ?int { return $this->id; }
 
-    public function getUserIdentifier(): string
-    {
-        return (string) $this->login;
-    }
+    public function getLogin(): ?string { return $this->login; }
+    public function setLogin(string $login): static { $this->login = $login; return $this; }
+
+    public function getUserIdentifier(): string { return (string) $this->login; }
 
     public function getRoles(): array
     {
@@ -131,99 +167,38 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $roles[] = 'ROLE_USER';
         return array_unique($roles);
     }
+    public function setRoles(array $roles): static { $this->roles = $roles; return $this; }
 
-    public function setRoles(array $roles): static
-    {
-        $this->roles = $roles;
-        return $this;
-    }
+    public function getPassword(): ?string { return $this->password; }
+    public function setPassword(string $password): static { $this->password = $password; return $this; }
 
-    public function getPassword(): ?string
-    {
-        return $this->password;
-    }
+    public function getPlainPassword(): ?string { return $this->plainPassword; }
+    public function setPlainPassword(?string $plainPassword): static { $this->plainPassword = $plainPassword; return $this; }
 
-    public function setPassword(string $password): static
-    {
-        $this->password = $password;
-        return $this;
-    }
+    public function eraseCredentials(): void { $this->plainPassword = null; }
 
-    public function eraseCredentials(): void
-    {
-    }
+    public function getLastname(): ?string { return $this->lastname; }
+    public function setLastname(string $lastname): static { $this->lastname = $lastname; return $this; }
 
-    public function getLastname(): ?string
-    {
-        return $this->lastname;
-    }
+    public function getFirstname(): ?string { return $this->firstname; }
+    public function setFirstname(string $firstname): static { $this->firstname = $firstname; return $this; }
 
-    public function setLastname(string $lastname): static
-    {
-        $this->lastname = $lastname;
-        return $this;
-    }
+    public function getBirthdate(): ?\DateTimeInterface { return $this->birthdate; }
+    public function setBirthdate(?\DateTimeInterface $birthdate): static { $this->birthdate = $birthdate; return $this; }
 
-    public function getFirstname(): ?string
-    {
-        return $this->firstname;
-    }
+    public function getGender(): ?string { return $this->gender; }
+    public function setGender(?string $gender): static { $this->gender = $gender; return $this; }
 
-    public function setFirstname(string $firstname): static
-    {
-        $this->firstname = $firstname;
-        return $this;
-    }
+    public function getNumber(): ?string { return $this->number; }
+    public function setNumber(?string $number): static { $this->number = $number; return $this; }
 
-    public function getBirthdate(): ?\DateTimeInterface
-    {
-        return $this->birthdate;
-    }
+    public function getSpecialty(): ?Specialty { return $this->specialty; }
+    public function setSpecialty(?Specialty $specialty): static { $this->specialty = $specialty; return $this; }
 
-    public function setBirthdate(?\DateTimeInterface $birthdate): static
-    {
-        $this->birthdate = $birthdate;
-        return $this;
-    }
+    public function getService(): ?Service { return $this->service; }
+    public function setService(?Service $service): static { $this->service = $service; return $this; }
 
-    public function getGender(): ?string
-    {
-        return $this->gender;
-    }
-
-    public function setGender(?string $gender): static
-    {
-        $this->gender = $gender;
-        return $this;
-    }
-
-    public function getNumber(): ?string
-    {
-        return $this->number;
-    }
-
-    public function setNumber(?string $number): static
-    {
-        $this->number = $number;
-        return $this;
-    }
-
-    public function getSpecialty(): ?Specialty
-    {
-        return $this->specialty;
-    }
-
-    public function setSpecialty(?Specialty $specialty): static
-    {
-        $this->specialty = $specialty;
-        return $this;
-    }
-
-    public function getObservations(): Collection
-    {
-        return $this->observations;
-    }
-
+    public function getObservations(): Collection { return $this->observations; }
     public function addObservation(Observation $observation): static
     {
         if (!$this->observations->contains($observation)) {
@@ -232,22 +207,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
         return $this;
     }
-
     public function removeObservation(Observation $observation): static
     {
-        if ($this->observations->removeElement($observation)) {
-            if ($observation->getUser() === $this) {
-                $observation->setUser(null);
-            }
+        if ($this->observations->removeElement($observation) && $observation->getUser() === $this) {
+            $observation->setUser(null);
         }
         return $this;
     }
 
-    public function getConsultations(): Collection
-    {
-        return $this->consultations;
-    }
-
+    public function getConsultations(): Collection { return $this->consultations; }
     public function addConsultation(Consultation $consultation): static
     {
         if (!$this->consultations->contains($consultation)) {
@@ -256,22 +224,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
         return $this;
     }
-
     public function removeConsultation(Consultation $consultation): static
     {
-        if ($this->consultations->removeElement($consultation)) {
-            if ($consultation->getUser() === $this) {
-                $consultation->setUser(null);
-            }
+        if ($this->consultations->removeElement($consultation) && $consultation->getUser() === $this) {
+            $consultation->setUser(null);
         }
         return $this;
     }
 
-    public function getPrescriptions(): Collection
-    {
-        return $this->prescriptions;
-    }
-
+    public function getPrescriptions(): Collection { return $this->prescriptions; }
     public function addPrescription(Prescription $prescription): static
     {
         if (!$this->prescriptions->contains($prescription)) {
@@ -280,22 +241,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
         return $this;
     }
-
     public function removePrescription(Prescription $prescription): static
     {
-        if ($this->prescriptions->removeElement($prescription)) {
-            if ($prescription->getUser() === $this) {
-                $prescription->setUser(null);
-            }
+        if ($this->prescriptions->removeElement($prescription) && $prescription->getUser() === $this) {
+            $prescription->setUser(null);
         }
         return $this;
     }
 
-    public function getHolidays(): Collection
-    {
-        return $this->holidays;
-    }
-
+    public function getHolidays(): Collection { return $this->holidays; }
     public function addHoliday(Holiday $holiday): static
     {
         if (!$this->holidays->contains($holiday)) {
@@ -304,25 +258,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
         return $this;
     }
-
     public function removeHoliday(Holiday $holiday): static
     {
-        if ($this->holidays->removeElement($holiday)) {
-            if ($holiday->getUser() === $this) {
-                $holiday->setUser(null);
-            }
+        if ($this->holidays->removeElement($holiday) && $holiday->getUser() === $this) {
+            $holiday->setUser(null);
         }
         return $this;
     }
 
-    public function getService(): ?Service
-    {
-        return $this->service;
-    }
-
-    public function setService(?Service $service): static
-    {
-        $this->service = $service;
-        return $this;
-    }
+    public function getCreatedAt(): ?\DateTimeInterface { return $this->createdAt; }
+    public function getUpdatedAt(): ?\DateTimeInterface { return $this->updatedAt; }
 }

@@ -2,6 +2,10 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
+use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -15,20 +19,29 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: StayRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
         new GetCollection(),
         new Get(),
-        new Post(),
-        new Put(),
-        new Patch(),
-        new Delete()
+        new Post(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_NURSE") or is_granted("ROLE_ADMIN")'),
+        new Put(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_NURSE") or is_granted("ROLE_ADMIN")'),
+        new Patch(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_NURSE") or is_granted("ROLE_ADMIN")'),
+        new Delete(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
     ],
     normalizationContext: ['groups' => ['stay:read']],
     denormalizationContext: ['groups' => ['stay:write']]
 )]
+#[ApiFilter(DateFilter::class, properties: ['startDate', 'endDate'])]
+#[ApiFilter(OrderFilter::class, properties: ['startDate', 'endDate'])]
+#[ApiFilter(SearchFilter::class, properties: [
+    'patient.lastname' => 'ipartial',
+    'service.serviceName' => 'exact',
+    'room' => 'ipartial',
+])]
 class Stay
 {
     #[ORM\Id]
@@ -39,6 +52,7 @@ class Stay
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
     #[Groups(['stay:read', 'stay:write'])]
+    #[Assert\NotNull(message: 'La date de début est obligatoire')]
     private ?\DateTimeInterface $startDate = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
@@ -56,6 +70,7 @@ class Stay
     #[ORM\ManyToOne(targetEntity: Patient::class, inversedBy: 'stays')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['stay:read', 'stay:write'])]
+    #[Assert\NotNull(message: 'Le patient est obligatoire')]
     private ?Patient $patient = null;
 
     #[ORM\ManyToOne(targetEntity: Service::class, inversedBy: 'stays')]
@@ -66,87 +81,53 @@ class Stay
     #[Groups(['stay:read'])]
     private Collection $observations;
 
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    #[Groups(['stay:read'])]
+    private ?\DateTimeInterface $createdAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    #[Groups(['stay:read'])]
+    private ?\DateTimeInterface $updatedAt = null;
+
     public function __construct()
     {
         $this->observations = new ArrayCollection();
     }
 
-    public function getId(): ?int
+    #[ORM\PrePersist]
+    public function initTimestamps(): void
     {
-        return $this->id;
+        $this->createdAt = new \DateTime();
+        $this->updatedAt = new \DateTime();
     }
 
-    public function getStartDate(): ?\DateTimeInterface
+    #[ORM\PreUpdate]
+    public function updateTimestamp(): void
     {
-        return $this->startDate;
+        $this->updatedAt = new \DateTime();
     }
 
-    public function setStartDate(\DateTimeInterface $startDate): static
-    {
-        $this->startDate = $startDate;
-        return $this;
-    }
+    public function getId(): ?int { return $this->id; }
 
-    public function getEndDate(): ?\DateTimeInterface
-    {
-        return $this->endDate;
-    }
+    public function getStartDate(): ?\DateTimeInterface { return $this->startDate; }
+    public function setStartDate(\DateTimeInterface $startDate): static { $this->startDate = $startDate; return $this; }
 
-    public function setEndDate(?\DateTimeInterface $endDate): static
-    {
-        $this->endDate = $endDate;
-        return $this;
-    }
+    public function getEndDate(): ?\DateTimeInterface { return $this->endDate; }
+    public function setEndDate(?\DateTimeInterface $endDate): static { $this->endDate = $endDate; return $this; }
 
-    public function getRoom(): ?string
-    {
-        return $this->room;
-    }
+    public function getRoom(): ?string { return $this->room; }
+    public function setRoom(?string $room): static { $this->room = $room; return $this; }
 
-    public function setRoom(?string $room): static
-    {
-        $this->room = $room;
-        return $this;
-    }
+    public function getObservation(): ?string { return $this->observation; }
+    public function setObservation(?string $observation): static { $this->observation = $observation; return $this; }
 
-    public function getObservation(): ?string
-    {
-        return $this->observation;
-    }
+    public function getPatient(): ?Patient { return $this->patient; }
+    public function setPatient(?Patient $patient): static { $this->patient = $patient; return $this; }
 
-    public function setObservation(?string $observation): static
-    {
-        $this->observation = $observation;
-        return $this;
-    }
+    public function getService(): ?Service { return $this->service; }
+    public function setService(?Service $service): static { $this->service = $service; return $this; }
 
-    public function getPatient(): ?Patient
-    {
-        return $this->patient;
-    }
-
-    public function setPatient(?Patient $patient): static
-    {
-        $this->patient = $patient;
-        return $this;
-    }
-
-    public function getService(): ?Service
-    {
-        return $this->service;
-    }
-
-    public function setService(?Service $service): static
-    {
-        $this->service = $service;
-        return $this;
-    }
-
-    public function getObservations(): Collection
-    {
-        return $this->observations;
-    }
-
+    public function getObservations(): Collection { return $this->observations; }
     public function addObservation(Observation $observation): static
     {
         if (!$this->observations->contains($observation)) {
@@ -155,14 +136,14 @@ class Stay
         }
         return $this;
     }
-
     public function removeObservation(Observation $observation): static
     {
-        if ($this->observations->removeElement($observation)) {
-            if ($observation->getStay() === $this) {
-                $observation->setStay(null);
-            }
+        if ($this->observations->removeElement($observation) && $observation->getStay() === $this) {
+            $observation->setStay(null);
         }
         return $this;
     }
+
+    public function getCreatedAt(): ?\DateTimeInterface { return $this->createdAt; }
+    public function getUpdatedAt(): ?\DateTimeInterface { return $this->updatedAt; }
 }
