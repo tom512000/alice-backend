@@ -93,7 +93,15 @@ class Patient
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
-    private ?string $street = null;
+    private ?string $city = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    #[Groups(['patient:read', 'patient:write'])]
+    private ?string $adress = null;
+
+    #[ORM\Column(length: 6, nullable: true)]
+    #[Groups(['patient:read', 'patient:write'])]
+    private ?string $postalCode = null;
 
     #[ORM\Column(length: 100, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
@@ -191,11 +199,46 @@ class Patient
     public function getBloodType(): ?string { return $this->bloodType; }
     public function setBloodType(?string $bloodType): static { $this->bloodType = $bloodType; return $this; }
 
+<<<<<<< HEAD
     public function getEmail(): ?string { return $this->email; }
     public function setEmail(?string $email): static { $this->email = $email; return $this; }
 
     public function getStreet(): ?string { return $this->street; }
     public function setStreet(?string $street): static { $this->street = $street; return $this; }
+=======
+    public function getCity(): ?string
+    {
+        return $this->city;
+    }
+
+    public function setCity(?string $city): static
+    {
+        $this->city = $city;
+        return $this;
+    }
+
+    public function getAdress(): ?string
+    {
+        return $this->adress;
+    }
+
+    public function setAdress(?string $adress): static
+    {
+        $this->adress = $adress;
+        return $this;
+    }
+
+    public function getPostalCode(): ?string
+    {
+        return $this->postalCode;
+    }
+
+    public function setPostalCode(?string $postalCode): static
+    {
+        $this->postalCode = $postalCode;
+        return $this;
+    }
+>>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c
 
     public function getCity(): ?string { return $this->city; }
     public function setCity(?string $city): static { $this->city = $city; return $this; }

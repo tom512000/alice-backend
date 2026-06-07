@@ -58,10 +58,6 @@ class Consultation
     #[Groups(['consultation:read', 'consultation:write'])]
     private ?string $details = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['consultation:read', 'consultation:write'])]
-    private ?string $recommendations = null;
-
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2, nullable: true)]
     #[Groups(['consultation:read', 'consultation:write'])]
     #[Assert\PositiveOrZero(message: 'Le prix doit être positif ou nul')]
@@ -117,6 +113,7 @@ class Consultation
     public function getDetails(): ?string { return $this->details; }
     public function setDetails(?string $details): static { $this->details = $details; return $this; }
 
+<<<<<<< HEAD
     public function getRecommendations(): ?string { return $this->recommendations; }
     public function setRecommendations(?string $recommendations): static { $this->recommendations = $recommendations; return $this; }
 
@@ -125,6 +122,12 @@ class Consultation
 
     public function getPatient(): ?Patient { return $this->patient; }
     public function setPatient(?Patient $patient): static { $this->patient = $patient; return $this; }
+=======
+    public function getPrice(): ?string
+    {
+        return $this->price;
+    }
+>>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c
 
     public function getUser(): ?User { return $this->user; }
     public function setUser(?User $user): static { $this->user = $user; return $this; }

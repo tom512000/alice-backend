@@ -58,9 +58,20 @@ class Document
     #[Assert\Choice(choices: self::TYPES, message: 'Type de document invalide')]
     private ?string $type = null;
 
+<<<<<<< HEAD
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['document:read', 'document:write'])]
     private ?string $title = null;
+=======
+    #[ORM\Column(length: 100)]
+    #[Groups(['document:read', 'document:write'])]
+    private ?string $filePath = null;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+>>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c
 
     #[ORM\ManyToOne(targetEntity: Patient::class)]
     #[ORM\JoinColumn(nullable: false)]
@@ -68,6 +79,7 @@ class Document
     #[Assert\NotNull(message: 'Le patient est obligatoire')]
     private ?Patient $patient = null;
 
+<<<<<<< HEAD
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: true)]
     #[Groups(['document:read', 'document:write'])]
@@ -114,4 +126,22 @@ class Document
 
     public function getFilePath(): ?string { return $this->filePath; }
     public function setFilePath(?string $filePath): static { $this->filePath = $filePath; return $this; }
+=======
+    public function setType(string $type): static
+    {
+        $this->type = $type;
+        return $this;
+    }
+
+    public function getFilePath(): ?string
+    {
+        return $this->filePath;
+    }
+
+    public function setFilePath(string $filePath): static
+    {
+        $this->filePath = $filePath;
+        return $this;
+    }
+>>>>>>> 23a7d29dd2bdf74f3bd4c98c9dff45ecc030813c
 }
