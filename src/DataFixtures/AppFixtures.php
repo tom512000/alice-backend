@@ -8,7 +8,9 @@ use App\Entity\Comment;
 use App\Entity\Consultation;
 use App\Entity\Diagnosis;
 use App\Entity\Document;
+use App\Entity\Consent;
 use App\Entity\Holiday;
+use App\Entity\Icd10Code;
 use App\Entity\MedicalExam;
 use App\Entity\MedicalHistory;
 use App\Entity\Medicine;
@@ -856,6 +858,68 @@ class AppFixtures extends Fixture
             ->setInitialDate(new \DateTime('2021-09-01'));
         $manager->persist($treatPerson4);
 
+        // ─── Référentiel CIM-10 (ICD-10) ─────────────────────────────────────────
+        // Seedé ici (et pas seulement dans la migration) car `db-reset` recharge les
+        // fixtures avec purge : sans ce bloc, le référentiel serait vidé après reset.
+        $icd10 = [
+            ['E11.9', 'Diabète sucré de type 2, sans complication', 'IV — Endocrinien/métabolique'],
+            ['E10.9', 'Diabète sucré de type 1, sans complication', 'IV — Endocrinien/métabolique'],
+            ['E66.9', 'Obésité, sans précision', 'IV — Endocrinien/métabolique'],
+            ['E78.5', 'Hyperlipidémie, sans précision', 'IV — Endocrinien/métabolique'],
+            ['I10', 'Hypertension essentielle (primitive)', 'IX — Appareil circulatoire'],
+            ['I20.9', 'Angine de poitrine, sans précision', 'IX — Appareil circulatoire'],
+            ['I21.9', 'Infarctus aigu du myocarde, sans précision', 'IX — Appareil circulatoire'],
+            ['I48.9', 'Fibrillation et flutter auriculaires', 'IX — Appareil circulatoire'],
+            ['I50.9', 'Insuffisance cardiaque, sans précision', 'IX — Appareil circulatoire'],
+            ['I63.9', 'Infarctus cérébral, sans précision', 'IX — Appareil circulatoire'],
+            ['J18.9', 'Pneumopathie, sans précision', 'X — Appareil respiratoire'],
+            ['J44.9', 'BPCO, sans précision', 'X — Appareil respiratoire'],
+            ['J45.9', 'Asthme, sans précision', 'X — Appareil respiratoire'],
+            ['J06.9', 'Infection aiguë des voies respiratoires supérieures', 'X — Appareil respiratoire'],
+            ['K21.9', 'Reflux gastro-œsophagien sans œsophagite', 'XI — Appareil digestif'],
+            ['K29.7', 'Gastrite, sans précision', 'XI — Appareil digestif'],
+            ['K35.8', 'Appendicite aiguë, sans précision', 'XI — Appareil digestif'],
+            ['K80.2', 'Calcul de la vésicule biliaire sans cholécystite', 'XI — Appareil digestif'],
+            ['N39.0', 'Infection des voies urinaires, siège non précisé', 'XIV — Appareil génito-urinaire'],
+            ['N18.9', 'Maladie rénale chronique, sans précision', 'XIV — Appareil génito-urinaire'],
+            ['M54.5', 'Lombalgie basse', 'XIII — Ostéo-articulaire'],
+            ['M79.7', 'Fibromyalgie', 'XIII — Ostéo-articulaire'],
+            ['F32.9', 'Épisode dépressif, sans précision', 'V — Troubles mentaux'],
+            ['F41.1', 'Anxiété généralisée', 'V — Troubles mentaux'],
+            ['F10.2', 'Dépendance à l\'alcool', 'V — Troubles mentaux'],
+            ['G43.9', 'Migraine, sans précision', 'VI — Système nerveux'],
+            ['G40.9', 'Épilepsie, sans précision', 'VI — Système nerveux'],
+            ['A09', 'Gastro-entérite et colite d\'origine infectieuse', 'I — Maladies infectieuses'],
+            ['B34.9', 'Infection virale, sans précision', 'I — Maladies infectieuses'],
+            ['R51', 'Céphalée', 'XVIII — Symptômes et signes'],
+            ['R05', 'Toux', 'XVIII — Symptômes et signes'],
+            ['R10.4', 'Douleurs abdominales, autres et non précisées', 'XVIII — Symptômes et signes'],
+            ['R50.9', 'Fièvre, sans précision', 'XVIII — Symptômes et signes'],
+            ['Z00.0', 'Examen médical général', 'XXI — Facteurs influant sur l\'état de santé'],
+            ['Z34.9', 'Surveillance de grossesse normale', 'XXI — Facteurs influant sur l\'état de santé'],
+        ];
+        foreach ($icd10 as [$code, $label, $chapter]) {
+            $manager->persist((new Icd10Code())->setCode($code)->setLabel($label)->setChapter($chapter));
+        }
+
+        // ─── Consentements RGPD ──────────────────────────────────────────────────
+        $consentData = [
+            [$patient1, 'care', 'granted', '2024-01-15 09:00:00'],
+            [$patient1, 'data_sharing', 'granted', '2024-01-15 09:05:00'],
+            [$patient2, 'care', 'granted', '2024-02-10 14:30:00'],
+            [$patient3, 'care', 'refused', '2024-03-01 11:00:00'],
+            [$patient4, 'dmp', 'withdrawn', '2024-04-20 16:15:00'],
+        ];
+        foreach ($consentData as [$patient, $type, $status, $recordedAt]) {
+            $manager->persist(
+                (new Consent())
+                    ->setPatient($patient)
+                    ->setType($type)
+                    ->setStatus($status)
+                    ->setRecordedAt(new \DateTime($recordedAt))
+            );
+        }
+
         $manager->flush();
 
         echo "\n=== Fixtures chargées avec succès ! ===\n";
@@ -865,6 +929,7 @@ class AppFixtures extends Fixture
         echo "  - 6 antécédents, 5 diagnostics\n";
         echo "  - 3 commentaires, 4 documents, 3 congés\n";
         echo "  - 5 prises de traitement, 4 personnes de confiance\n";
+        echo sprintf("  - %d codes CIM-10, %d consentements\n", count($icd10), count($consentData));
         echo "\nComptes :\n";
         echo "  admin       / admin123\n";
         echo "  dr.martin   / password123 (Cardiologue)\n";

@@ -19,10 +19,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(),
         new Get(),
-        new Post(),
-        new Put(),
-        new Patch(),
-        new Delete()
+        new Post(security: 'is_granted("ROLE_ADMIN")'),
+        new Put(security: 'is_granted("ROLE_ADMIN")'),
+        new Patch(security: 'is_granted("ROLE_ADMIN")'),
+        new Delete(security: 'is_granted("ROLE_ADMIN")')
     ],
     normalizationContext: ['groups' => ['holiday:read']],
     denormalizationContext: ['groups' => ['holiday:write']]
@@ -44,7 +44,7 @@ class Holiday
     private ?\DateTimeInterface $endDate = null;
 
     #[ORM\Column(length: 100)]
-    #[Groups(['document:read', 'document:write'])]
+    #[Groups(['holiday:read', 'holiday:write', 'user:read'])]
     private ?string $status = null;
 
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'holidays')]

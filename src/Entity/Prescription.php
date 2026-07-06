@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use App\Repository\PrescriptionRepository;
+use App\State\PrescriptionAllergyProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -21,9 +22,18 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(),
         new Get(),
-        new Post(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
-        new Put(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
-        new Patch(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
+        new Post(
+            security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")',
+            processor: PrescriptionAllergyProcessor::class,
+        ),
+        new Put(
+            security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")',
+            processor: PrescriptionAllergyProcessor::class,
+        ),
+        new Patch(
+            security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")',
+            processor: PrescriptionAllergyProcessor::class,
+        ),
         new Delete(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
     ],
     normalizationContext: ['groups' => ['prescription:read']],
@@ -55,10 +65,20 @@ class Prescription
     #[Groups(['prescription:read', 'prescription:write'])]
     private Collection $treatments;
 
+    /**
+     * Champ virtuel (non persisté) : mis à true pour confirmer une prescription
+     * malgré une alerte allergie croisée. Permet la surcharge éclairée du prescripteur.
+     */
+    #[Groups(['prescription:write'])]
+    private bool $overrideAllergyWarning = false;
+
     public function __construct()
     {
         $this->treatments = new ArrayCollection();
     }
+
+    public function isOverrideAllergyWarning(): bool { return $this->overrideAllergyWarning; }
+    public function setOverrideAllergyWarning(bool $overrideAllergyWarning): static { $this->overrideAllergyWarning = $overrideAllergyWarning; return $this; }
 
     public function getId(): ?int { return $this->id; }
 

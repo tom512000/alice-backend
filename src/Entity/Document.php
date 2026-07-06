@@ -11,7 +11,9 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
+use App\Controller\DownloadDocumentController;
 use App\Repository\DocumentRepository;
+use App\State\DocumentUploadProcessor;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -22,9 +24,23 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(),
         new Get(),
-        new Post(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_NURSE") or is_granted("ROLE_ADMIN")'),
-        new Put(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
-        new Patch(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
+        new Get(
+            uriTemplate: '/documents/{id}/download',
+            controller: DownloadDocumentController::class,
+            read: true,
+        ),
+        new Post(
+            security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_NURSE") or is_granted("ROLE_ADMIN")',
+            processor: DocumentUploadProcessor::class,
+        ),
+        new Put(
+            security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")',
+            processor: DocumentUploadProcessor::class,
+        ),
+        new Patch(
+            security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")',
+            processor: DocumentUploadProcessor::class,
+        ),
         new Delete(security: 'is_granted("ROLE_ADMIN")'),
     ],
     normalizationContext: ['groups' => ['document:read']],
@@ -78,16 +94,23 @@ class Document
     private ?\DateTimeInterface $uploadedAt = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['document:read'])]
+    #[Groups(['document:read', 'document:write'])]
     private ?string $originalName = null;
 
     #[ORM\Column(length: 100, nullable: true)]
-    #[Groups(['document:read'])]
+    #[Groups(['document:read', 'document:write'])]
     private ?string $mimeType = null;
 
     #[ORM\Column(length: 500, nullable: true)]
     #[Groups(['document:read'])]
     private ?string $filePath = null;
+
+    /**
+     * Contenu du fichier encodé en base64 (éventuellement préfixé d'une data URI).
+     * Champ virtuel en écriture seule : décodé et stocké sur disque par DocumentUploadProcessor.
+     */
+    #[Groups(['document:write'])]
+    private ?string $base64Content = null;
 
     public function getId(): ?int { return $this->id; }
 
@@ -114,4 +137,7 @@ class Document
 
     public function getFilePath(): ?string { return $this->filePath; }
     public function setFilePath(?string $filePath): static { $this->filePath = $filePath; return $this; }
+
+    public function getBase64Content(): ?string { return $this->base64Content; }
+    public function setBase64Content(?string $base64Content): static { $this->base64Content = $base64Content; return $this; }
 }

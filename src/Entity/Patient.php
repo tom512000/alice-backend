@@ -13,6 +13,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
+use App\Controller\PatientFhirController;
 use App\Repository\PatientRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -27,6 +28,12 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(),
         new Get(),
+        new Get(
+            uriTemplate: '/patients/{id}/fhir',
+            controller: PatientFhirController::class,
+            read: true,
+            output: false,
+        ),
         new Post(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
         new Put(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
         new Patch(security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")'),
@@ -45,6 +52,19 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiFilter(DateFilter::class, properties: ['birthdate'])]
 class Patient
 {
+    public const IDENTITY_PROVISIONAL = 'provisional';
+    public const IDENTITY_RETRIEVED = 'retrieved';
+    public const IDENTITY_VALIDATED = 'validated';
+    public const IDENTITY_QUALIFIED = 'qualified';
+    public const IDENTITY_DOUBTFUL = 'doubtful';
+    public const IDENTITY_STATUSES = [
+        self::IDENTITY_PROVISIONAL,
+        self::IDENTITY_RETRIEVED,
+        self::IDENTITY_VALIDATED,
+        self::IDENTITY_QUALIFIED,
+        self::IDENTITY_DOUBTFUL,
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -77,6 +97,34 @@ class Patient
     #[Groups(['patient:read', 'patient:write'])]
     #[Assert\Regex(pattern: '/^\d{13}$/', message: 'Le NSS doit contenir exactement 13 chiffres')]
     private ?string $nss = null;
+
+    // --- Identité Nationale de Santé (INS) & identitovigilance ---
+
+    /** Matricule INS (NIR ou NIA) : 15 chiffres. */
+    #[ORM\Column(length: 15, nullable: true)]
+    #[Groups(['patient:read', 'patient:write'])]
+    #[Assert\Regex(pattern: '/^\d{15}$/', message: 'Le matricule INS doit contenir exactement 15 chiffres')]
+    private ?string $insMatricule = null;
+
+    /** OID de l'autorité d'affectation (ex. 1.2.250.1.213.1.4.8 pour le NIR). */
+    #[ORM\Column(length: 40, nullable: true)]
+    #[Groups(['patient:read', 'patient:write'])]
+    private ?string $insOid = null;
+
+    /** Code INSEE de la commune (ou pays) de naissance — trait d'identité INS. */
+    #[ORM\Column(length: 5, nullable: true)]
+    #[Groups(['patient:read', 'patient:write'])]
+    private ?string $birthPlaceCode = null;
+
+    /**
+     * Statut d'identité (identitovigilance) :
+     * provisional (provisoire), retrieved (récupérée via INSi), validated (validée),
+     * qualified (qualifiée : identité INS vérifiée + pièce d'identité), doubtful (douteuse/fictive).
+     */
+    #[ORM\Column(length: 15)]
+    #[Groups(['patient:read', 'patient:write'])]
+    #[Assert\Choice(choices: self::IDENTITY_STATUSES, message: 'Statut d\'identité invalide')]
+    private string $identityStatus = self::IDENTITY_PROVISIONAL;
 
     #[ORM\Column(length: 5, nullable: true)]
     #[Groups(['patient:read', 'patient:write'])]
@@ -138,6 +186,10 @@ class Patient
     #[Groups(['patient:read', 'patient:write'])]
     private Collection $allergies;
 
+    #[ORM\OneToMany(targetEntity: Consent::class, mappedBy: 'patient', cascade: ['persist', 'remove'])]
+    #[Groups(['patient:read'])]
+    private Collection $consents;
+
     #[ORM\Column(type: Types::DATETIME_MUTABLE)]
     #[Groups(['patient:read'])]
     private ?\DateTimeInterface $createdAt = null;
@@ -153,6 +205,24 @@ class Patient
         $this->appointments = new ArrayCollection();
         $this->medicalExams = new ArrayCollection();
         $this->allergies = new ArrayCollection();
+        $this->consents = new ArrayCollection();
+    }
+
+    public function getConsents(): Collection { return $this->consents; }
+    public function addConsent(Consent $consent): static
+    {
+        if (!$this->consents->contains($consent)) {
+            $this->consents->add($consent);
+            $consent->setPatient($this);
+        }
+        return $this;
+    }
+    public function removeConsent(Consent $consent): static
+    {
+        if ($this->consents->removeElement($consent) && $consent->getPatient() === $this) {
+            $consent->setPatient(null);
+        }
+        return $this;
     }
 
     #[ORM\PrePersist]
@@ -181,6 +251,18 @@ class Patient
 
     public function getNss(): ?string { return $this->nss; }
     public function setNss(?string $nss): static { $this->nss = $nss; return $this; }
+
+    public function getInsMatricule(): ?string { return $this->insMatricule; }
+    public function setInsMatricule(?string $insMatricule): static { $this->insMatricule = $insMatricule; return $this; }
+
+    public function getInsOid(): ?string { return $this->insOid; }
+    public function setInsOid(?string $insOid): static { $this->insOid = $insOid; return $this; }
+
+    public function getBirthPlaceCode(): ?string { return $this->birthPlaceCode; }
+    public function setBirthPlaceCode(?string $birthPlaceCode): static { $this->birthPlaceCode = $birthPlaceCode; return $this; }
+
+    public function getIdentityStatus(): string { return $this->identityStatus; }
+    public function setIdentityStatus(string $identityStatus): static { $this->identityStatus = $identityStatus; return $this; }
 
     public function getBloodType(): ?string { return $this->bloodType; }
     public function setBloodType(?string $bloodType): static { $this->bloodType = $bloodType; return $this; }
