@@ -494,34 +494,76 @@ class AppFixtures extends Fixture
         $manager->persist($obs3);
 
         // ─── Rendez-vous ──────────────────────────────────────────────────────────
-        $appt1 = (new Appointment())
-            ->setPatient($patient1)->setDoctor($doctor1)
-            ->setScheduledAt(new \DateTime('2026-06-15 09:00:00'))
-            ->setDurationMinutes(30)->setReason('Bilan cardiologique de suivi')
-            ->setStatus('scheduled');
-        $manager->persist($appt1);
+        // Dates relatives à "maintenant" (et non figées en 2026) pour que le planning
+        // soit toujours peuplé autour de la semaine en cours, quel que soit le jour où
+        // `make db-reset` est exécuté.
+        $today = new \DateTime('today');
 
-        $appt2 = (new Appointment())
-            ->setPatient($patient2)->setDoctor($doctor2)
-            ->setScheduledAt(new \DateTime('2026-06-10 14:30:00'))
-            ->setDurationMinutes(20)->setReason('Renouvellement ordonnance Glucophage')
-            ->setStatus('scheduled');
-        $manager->persist($appt2);
+        // [décalage en jours, 'HH:MM', patient, médecin, durée (min), motif, statut, notes]
+        $apptData = [
+            // ── Semaines passées (statuts définitifs) ──
+            [-18, '09:00', $patient1, $doctor1, 30, 'Consultation de suivi cardiologique', 'completed', null],
+            [-17, '11:00', $patient3, $doctor2, 20, 'Renouvellement de traitement', 'completed', null],
+            [-16, '15:00', $patient2, $doctor2, 20, 'Suivi diabète', 'completed', null],
+            [-15, '10:00', $patient4, $doctor2, 25, 'Consultation générale', 'cancelled', null],
+            [-14, '09:30', $patient5, $doctor1, 45, 'Consultation cardiologique de contrôle', 'completed', null],
+            [-13, '14:00', $patient1, $doctor1, 30, 'Renouvellement ordonnance', 'completed', null],
+            [-11, '16:00', $patient3, $doctor2, 20, 'Douleurs abdominales', 'completed', null],
+            [-10, '11:30', $patient2, $doctor2, 20, 'Suivi diabète', 'no_show', null],
+            [-9, '09:00', $patient5, $doctor1, 30, 'Contrôle post-opératoire', 'completed', null],
+            [-8, '15:30', $patient4, $doctor2, 20, 'Vaccination', 'completed', null],
+            [-7, '10:00', $patient1, $doctor1, 30, 'Bilan cardiologique annuel', 'completed', null],
+            [-6, '14:30', $patient3, $doctor2, 25, 'Consultation générale', 'completed', null],
+            [-5, '14:00', $patient3, $surgeon, 30, 'Consultation pré-opératoire — suivi appendicectomie', 'completed', null],
+            [-4, '09:00', $patient2, $doctor2, 20, 'Renouvellement ordonnance Glucophage', 'completed', null],
+            [-3, '11:00', $patient5, $doctor1, 30, 'Suivi insuffisance cardiaque', 'completed', null],
+            [-2, '16:00', $patient4, $doctor2, 20, 'Consultation générale', 'cancelled', null],
+            [-1, '09:30', $patient1, $doctor1, 30, 'Contrôle tensionnel', 'completed', null],
 
-        $appt3 = (new Appointment())
-            ->setPatient($patient3)->setDoctor($doctor2)
-            ->setScheduledAt(new \DateTime('2026-05-20 11:00:00'))
-            ->setDurationMinutes(30)->setReason('Première consultation')
-            ->setStatus('completed')
-            ->setNotes('Bilan sanguin demandé. RDV de suivi dans 3 semaines.');
-        $manager->persist($appt3);
+            // ── Aujourd'hui et cette semaine ──
+            [0, '09:00', $patient3, $doctor2, 20, 'Consultation générale', 'completed', null],
+            [0, '14:00', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+            [0, '16:30', $patient5, $doctor1, 30, 'Suivi insuffisance cardiaque', 'scheduled', null],
+            [1, '09:00', $patient1, $doctor1, 30, 'Bilan cardiologique de suivi', 'scheduled', null],
+            [1, '11:00', $patient4, $doctor2, 20, 'Renouvellement ordonnance', 'scheduled', null],
+            [1, '15:00', $patient3, $doctor2, 25, 'Consultation générale', 'scheduled', null],
+            [2, '10:00', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+            [2, '14:30', $patient5, $doctor1, 45, 'Consultation cardiologique', 'scheduled', null],
+            [3, '09:30', $patient1, $doctor1, 30, 'Renouvellement ordonnance', 'scheduled', null],
+            [3, '11:00', $patient4, $doctor2, 20, 'Consultation générale', 'scheduled', null],
+            [3, '16:00', $patient3, $doctor2, 20, 'Suivi post-consultation', 'scheduled', null],
+            [4, '09:00', $patient5, $doctor1, 30, 'Consultation post-opératoire — suivi IC', 'scheduled', null],
+            [4, '14:00', $patient2, $doctor2, 20, 'Renouvellement ordonnance Glucophage', 'scheduled', null],
+            [5, '10:00', $patient4, $surgeon, 30, 'Consultation pré-opératoire — hernie inguinale', 'scheduled', null],
 
-        $appt4 = (new Appointment())
-            ->setPatient($patient5)->setDoctor($doctor1)
-            ->setScheduledAt(new \DateTime('2026-06-20 10:00:00'))
-            ->setDurationMinutes(45)->setReason('Consultation post-opératoire — suivi IC')
-            ->setStatus('scheduled');
-        $manager->persist($appt4);
+            // ── Semaines suivantes ──
+            [7, '09:00', $patient1, $doctor1, 30, 'Bilan cardiologique de suivi', 'scheduled', null],
+            [7, '11:00', $patient3, $doctor2, 20, 'Consultation générale', 'scheduled', null],
+            [8, '10:00', $patient4, $doctor2, 25, 'Renouvellement ordonnance', 'scheduled', null],
+            [9, '15:00', $patient5, $doctor1, 45, 'Suivi insuffisance cardiaque', 'scheduled', null],
+            [10, '09:30', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+            [11, '11:00', $patient1, $doctor1, 30, 'Contrôle tensionnel', 'scheduled', null],
+            [14, '09:00', $patient3, $doctor2, 20, 'Consultation générale', 'scheduled', null],
+            [14, '14:00', $patient5, $doctor1, 30, 'Suivi cardiologique', 'scheduled', null],
+            [16, '10:00', $patient4, $doctor2, 20, 'Renouvellement ordonnance', 'scheduled', null],
+            [18, '09:00', $patient1, $doctor1, 30, 'Bilan cardiologique de suivi', 'scheduled', null],
+            [21, '11:00', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+        ];
+
+        foreach ($apptData as [$dayOffset, $time, $apptPatient, $apptDoctor, $duration, $reason, $status, $notes]) {
+            [$hour, $minute] = explode(':', $time);
+            $scheduledAt = (clone $today)->modify(sprintf('%+d days', $dayOffset))->setTime((int) $hour, (int) $minute);
+
+            $appt = (new Appointment())
+                ->setPatient($apptPatient)->setDoctor($apptDoctor)
+                ->setScheduledAt($scheduledAt)
+                ->setDurationMinutes($duration)->setReason($reason)
+                ->setStatus($status);
+            if ($notes) {
+                $appt->setNotes($notes);
+            }
+            $manager->persist($appt);
+        }
 
         // ─── Examens médicaux ─────────────────────────────────────────────────────
         $exam1 = (new MedicalExam())
@@ -925,6 +967,7 @@ class AppFixtures extends Fixture
         echo "\n=== Fixtures chargées avec succès ! ===\n";
         echo sprintf("  - %d médicaments créés\n", count($medData));
         echo "  - 5 patients, 6 utilisateurs, 4 consultations\n";
+        echo sprintf("  - %d rendez-vous (semaines passées, en cours et à venir)\n", count($apptData));
         echo "  - 2 interventions chirurgicales, 4 constantes vitales\n";
         echo "  - 6 antécédents, 5 diagnostics\n";
         echo "  - 3 commentaires, 4 documents, 3 congés\n";
