@@ -69,7 +69,7 @@ class Consultation
 
     #[ORM\ManyToOne(targetEntity: Patient::class, inversedBy: 'consultations')]
     #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['consultation:read', 'consultation:write'])]
+    #[Groups(['consultation:read', 'consultation:write', 'prescription:read'])]
     #[Assert\NotNull(message: 'Le patient est obligatoire')]
     private ?Patient $patient = null;
 

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+    body { font-family: 'DejaVu Sans', sans-serif; font-size: 12px; color: #1a1a1a; margin: 0; }
+    .header { width: 100%; border-collapse: collapse; border-bottom: 2px solid #111827; margin-bottom: 24px; }
+    .header td { border: none; padding-bottom: 12px; vertical-align: bottom; }
+    .header h1 { font-size: 18px; margin: 0; }
+    .header .subtitle { color: #6b7280; font-size: 11px; margin-top: 2px; }
+    .header .meta { text-align: right; font-size: 11px; color: #374151; }
+    .block { margin-bottom: 18px; }
+    .block-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 4px; }
+    .block .name { font-size: 14px; font-weight: bold; }
+    .block .line { font-size: 12px; color: #374151; margin-top: 1px; }
+    .two-col { width: 100%; border-collapse: collapse; }
+    .two-col td { padding: 0 12px 0 0; border: none; vertical-align: top; width: 50%; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th { text-align: left; font-size: 10px; text-transform: uppercase; color: #6b7280; border-bottom: 1px solid #d1d5db; padding: 6px 4px; }
+    td { font-size: 12px; padding: 8px 4px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    .treatment-name { font-weight: bold; }
+    .medicine-line { color: #374151; font-size: 11px; margin-top: 2px; }
+    .footer { width: 100%; border-collapse: collapse; margin-top: 40px; }
+    .footer td { border: none; vertical-align: bottom; }
+    .footer .signature { text-align: center; width: 220px; border-top: 1px solid #9ca3af; padding-top: 6px; font-size: 10px; color: #6b7280; }
+    .footer .generated { font-size: 9px; color: #9ca3af; }
+    .allergy-warning { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 8px 10px; font-size: 11px; margin-bottom: 16px; border-radius: 4px; }
+</style>
+</head>
+<body>
+    <table class="header">
+        <tr>
+            <td>
+                <h1>Alice DPI</h1>
+                <p class="subtitle">Dossier Patient Informatisé</p>
+            </td>
+            <td class="meta">
+                <div>Ordonnance {{ prescription.number ?: ('#' ~ prescription.id) }}</div>
+                <div>{{ consultationDate }}</div>
+            </td>
+        </tr>
+    </table>
+
+    {% if allergyConflicts|length > 0 %}
+    <div class="allergy-warning">
+        ⚠ Allergie(s) connue(s) du patient en conflit avec cette ordonnance :
+        {% for conflict in allergyConflicts %}{{ conflict.medicine }} ↔ {{ conflict.allergy }}{% if not loop.last %}, {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+
+    <table class="two-col block">
+        <tr>
+            <td>
+                <div class="block-title">Prescripteur</div>
+                <div class="name">Dr {{ doctor.firstname }} {{ doctor.lastname }}</div>
+                {% if doctor.specialty %}<div class="line">{{ doctor.specialty.name }}</div>{% endif %}
+            </td>
+            <td>
+                <div class="block-title">Patient</div>
+                <div class="name">{{ patient.firstname }} {{ patient.lastname }}</div>
+                {% if patient.birthdate %}<div class="line">Né(e) le {{ patient.birthdate|date('d/m/Y') }}</div>{% endif %}
+                {% if patient.nss %}<div class="line">NSS : {{ patient.nss }}</div>{% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <div class="block">
+        <div class="block-title">Traitements prescrits</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40%">Traitement</th>
+                    <th style="width: 30%">Posologie</th>
+                    <th style="width: 30%">Prises / jour</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for treatment in prescription.treatments %}
+                <tr>
+                    <td>
+                        <div class="treatment-name">{{ treatment.name }}</div>
+                        {% for medicine in treatment.medicines %}
+                        <div class="medicine-line">{{ medicine.name }}{% if medicine.dosage %} — {{ medicine.dosage }}{% endif %}{% if medicine.dci %} ({{ medicine.dci }}){% endif %}</div>
+                        {% endfor %}
+                    </td>
+                    <td>{{ treatment.posology ?: '—' }}</td>
+                    <td>{{ treatment.numberOfIntakes ?: '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3">Aucun traitement associé à cette ordonnance.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <table class="footer">
+        <tr>
+            <td class="generated">Document généré électroniquement le {{ generatedAt }} — Alice DPI</td>
+            <td style="text-align: right;"><span class="signature">Signature du prescripteur</span></td>
+        </tr>
+    </table>
+</body>
+</html>

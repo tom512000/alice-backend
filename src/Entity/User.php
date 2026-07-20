@@ -92,12 +92,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private bool $totpEnabled = false;
 
     #[ORM\Column(length: 100)]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['user:read', 'user:write', 'prescription:read'])]
     #[Assert\NotBlank(message: 'Le nom est obligatoire')]
     private ?string $lastname = null;
 
     #[ORM\Column(length: 100)]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['user:read', 'user:write', 'prescription:read'])]
     #[Assert\NotBlank(message: 'Le prénom est obligatoire')]
     private ?string $firstname = null;
 

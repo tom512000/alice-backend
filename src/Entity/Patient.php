@@ -74,13 +74,13 @@ class Patient
 
     #[ORM\Column(length: 100)]
     #[Groups(['patient:read', 'patient:write', 'consultation:read', 'stay:read', 'appointment:read',
-              'medical_exam:read', 'diagnosis:read', 'vital_sign:read', 'surgical_operation:read', 'bed:read'])]
+              'medical_exam:read', 'diagnosis:read', 'vital_sign:read', 'surgical_operation:read', 'bed:read', 'prescription:read'])]
     #[Assert\NotBlank(message: 'Le nom est obligatoire')]
     private ?string $lastname = null;
 
     #[ORM\Column(length: 100)]
     #[Groups(['patient:read', 'patient:write', 'consultation:read', 'stay:read', 'appointment:read',
-              'medical_exam:read', 'diagnosis:read', 'vital_sign:read', 'surgical_operation:read', 'bed:read'])]
+              'medical_exam:read', 'diagnosis:read', 'vital_sign:read', 'surgical_operation:read', 'bed:read', 'prescription:read'])]
     #[Assert\NotBlank(message: 'Le prénom est obligatoire')]
     private ?string $firstname = null;
 

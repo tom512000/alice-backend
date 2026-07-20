@@ -41,15 +41,15 @@ class Treatment
     private ?string $name = null;
 
     #[ORM\Column(nullable: true)]
-    #[Groups(['treatment:read', 'treatment:write'])]
+    #[Groups(['treatment:read', 'treatment:write', 'prescription:read'])]
     private ?int $numberOfIntakes = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['treatment:read', 'treatment:write'])]
+    #[Groups(['treatment:read', 'treatment:write', 'prescription:read'])]
     private ?string $posology = null;
 
     #[ORM\ManyToMany(targetEntity: Medicine::class, inversedBy: 'treatments')]
-    #[Groups(['treatment:read', 'treatment:write'])]
+    #[Groups(['treatment:read', 'treatment:write', 'prescription:read'])]
     private Collection $medicines;
 
     #[ORM\ManyToMany(targetEntity: Pathology::class, inversedBy: 'treatments')]

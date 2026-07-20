@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
+use App\Controller\PrescriptionPdfController;
 use App\Repository\PrescriptionRepository;
 use App\State\PrescriptionAllergyProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -22,6 +23,12 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(),
         new Get(),
+        new Get(
+            uriTemplate: '/prescriptions/{id}/pdf',
+            controller: PrescriptionPdfController::class,
+            read: true,
+            output: false,
+        ),
         new Post(
             security: 'is_granted("ROLE_DOCTOR") or is_granted("ROLE_ADMIN")',
             processor: PrescriptionAllergyProcessor::class,
