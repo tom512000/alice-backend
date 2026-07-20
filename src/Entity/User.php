@@ -75,8 +75,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $password = null;
 
     #[Groups(['user:write'])]
-    #[Assert\Length(min: 8, minMessage: 'Le mot de passe doit faire au moins 8 caractères')]
+    #[Assert\Length(min: 12, minMessage: 'Le mot de passe doit faire au moins 12 caractères')]
+    #[Assert\Regex(
+        pattern: '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$/',
+        message: 'Le mot de passe doit contenir au moins une minuscule, une majuscule, un chiffre et un caractère spécial'
+    )]
     private ?string $plainPassword = null;
+
+    /** Secret TOTP (Base32). Jamais exposé par l'API. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $totpSecret = null;
+
+    /** Indique si la double authentification est activée pour ce compte. */
+    #[ORM\Column]
+    #[Groups(['user:read'])]
+    private bool $totpEnabled = false;
 
     #[ORM\Column(length: 100)]
     #[Groups(['user:read', 'user:write'])]
@@ -176,6 +189,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPlainPassword(?string $plainPassword): static { $this->plainPassword = $plainPassword; return $this; }
 
     public function eraseCredentials(): void { $this->plainPassword = null; }
+
+    public function getTotpSecret(): ?string { return $this->totpSecret; }
+    public function setTotpSecret(?string $totpSecret): static { $this->totpSecret = $totpSecret; return $this; }
+
+    public function isTotpEnabled(): bool { return $this->totpEnabled; }
+    public function setTotpEnabled(bool $totpEnabled): static { $this->totpEnabled = $totpEnabled; return $this; }
 
     public function getLastname(): ?string { return $this->lastname; }
     public function setLastname(string $lastname): static { $this->lastname = $lastname; return $this; }

@@ -8,7 +8,9 @@ use App\Entity\Comment;
 use App\Entity\Consultation;
 use App\Entity\Diagnosis;
 use App\Entity\Document;
+use App\Entity\Consent;
 use App\Entity\Holiday;
+use App\Entity\Icd10Code;
 use App\Entity\MedicalExam;
 use App\Entity\MedicalHistory;
 use App\Entity\Medicine;
@@ -492,34 +494,76 @@ class AppFixtures extends Fixture
         $manager->persist($obs3);
 
         // ─── Rendez-vous ──────────────────────────────────────────────────────────
-        $appt1 = (new Appointment())
-            ->setPatient($patient1)->setDoctor($doctor1)
-            ->setScheduledAt(new \DateTime('2026-06-15 09:00:00'))
-            ->setDurationMinutes(30)->setReason('Bilan cardiologique de suivi')
-            ->setStatus('scheduled');
-        $manager->persist($appt1);
+        // Dates relatives à "maintenant" (et non figées en 2026) pour que le planning
+        // soit toujours peuplé autour de la semaine en cours, quel que soit le jour où
+        // `make db-reset` est exécuté.
+        $today = new \DateTime('today');
 
-        $appt2 = (new Appointment())
-            ->setPatient($patient2)->setDoctor($doctor2)
-            ->setScheduledAt(new \DateTime('2026-06-10 14:30:00'))
-            ->setDurationMinutes(20)->setReason('Renouvellement ordonnance Glucophage')
-            ->setStatus('scheduled');
-        $manager->persist($appt2);
+        // [décalage en jours, 'HH:MM', patient, médecin, durée (min), motif, statut, notes]
+        $apptData = [
+            // ── Semaines passées (statuts définitifs) ──
+            [-18, '09:00', $patient1, $doctor1, 30, 'Consultation de suivi cardiologique', 'completed', null],
+            [-17, '11:00', $patient3, $doctor2, 20, 'Renouvellement de traitement', 'completed', null],
+            [-16, '15:00', $patient2, $doctor2, 20, 'Suivi diabète', 'completed', null],
+            [-15, '10:00', $patient4, $doctor2, 25, 'Consultation générale', 'cancelled', null],
+            [-14, '09:30', $patient5, $doctor1, 45, 'Consultation cardiologique de contrôle', 'completed', null],
+            [-13, '14:00', $patient1, $doctor1, 30, 'Renouvellement ordonnance', 'completed', null],
+            [-11, '16:00', $patient3, $doctor2, 20, 'Douleurs abdominales', 'completed', null],
+            [-10, '11:30', $patient2, $doctor2, 20, 'Suivi diabète', 'no_show', null],
+            [-9, '09:00', $patient5, $doctor1, 30, 'Contrôle post-opératoire', 'completed', null],
+            [-8, '15:30', $patient4, $doctor2, 20, 'Vaccination', 'completed', null],
+            [-7, '10:00', $patient1, $doctor1, 30, 'Bilan cardiologique annuel', 'completed', null],
+            [-6, '14:30', $patient3, $doctor2, 25, 'Consultation générale', 'completed', null],
+            [-5, '14:00', $patient3, $surgeon, 30, 'Consultation pré-opératoire — suivi appendicectomie', 'completed', null],
+            [-4, '09:00', $patient2, $doctor2, 20, 'Renouvellement ordonnance Glucophage', 'completed', null],
+            [-3, '11:00', $patient5, $doctor1, 30, 'Suivi insuffisance cardiaque', 'completed', null],
+            [-2, '16:00', $patient4, $doctor2, 20, 'Consultation générale', 'cancelled', null],
+            [-1, '09:30', $patient1, $doctor1, 30, 'Contrôle tensionnel', 'completed', null],
 
-        $appt3 = (new Appointment())
-            ->setPatient($patient3)->setDoctor($doctor2)
-            ->setScheduledAt(new \DateTime('2026-05-20 11:00:00'))
-            ->setDurationMinutes(30)->setReason('Première consultation')
-            ->setStatus('completed')
-            ->setNotes('Bilan sanguin demandé. RDV de suivi dans 3 semaines.');
-        $manager->persist($appt3);
+            // ── Aujourd'hui et cette semaine ──
+            [0, '09:00', $patient3, $doctor2, 20, 'Consultation générale', 'completed', null],
+            [0, '14:00', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+            [0, '16:30', $patient5, $doctor1, 30, 'Suivi insuffisance cardiaque', 'scheduled', null],
+            [1, '09:00', $patient1, $doctor1, 30, 'Bilan cardiologique de suivi', 'scheduled', null],
+            [1, '11:00', $patient4, $doctor2, 20, 'Renouvellement ordonnance', 'scheduled', null],
+            [1, '15:00', $patient3, $doctor2, 25, 'Consultation générale', 'scheduled', null],
+            [2, '10:00', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+            [2, '14:30', $patient5, $doctor1, 45, 'Consultation cardiologique', 'scheduled', null],
+            [3, '09:30', $patient1, $doctor1, 30, 'Renouvellement ordonnance', 'scheduled', null],
+            [3, '11:00', $patient4, $doctor2, 20, 'Consultation générale', 'scheduled', null],
+            [3, '16:00', $patient3, $doctor2, 20, 'Suivi post-consultation', 'scheduled', null],
+            [4, '09:00', $patient5, $doctor1, 30, 'Consultation post-opératoire — suivi IC', 'scheduled', null],
+            [4, '14:00', $patient2, $doctor2, 20, 'Renouvellement ordonnance Glucophage', 'scheduled', null],
+            [5, '10:00', $patient4, $surgeon, 30, 'Consultation pré-opératoire — hernie inguinale', 'scheduled', null],
 
-        $appt4 = (new Appointment())
-            ->setPatient($patient5)->setDoctor($doctor1)
-            ->setScheduledAt(new \DateTime('2026-06-20 10:00:00'))
-            ->setDurationMinutes(45)->setReason('Consultation post-opératoire — suivi IC')
-            ->setStatus('scheduled');
-        $manager->persist($appt4);
+            // ── Semaines suivantes ──
+            [7, '09:00', $patient1, $doctor1, 30, 'Bilan cardiologique de suivi', 'scheduled', null],
+            [7, '11:00', $patient3, $doctor2, 20, 'Consultation générale', 'scheduled', null],
+            [8, '10:00', $patient4, $doctor2, 25, 'Renouvellement ordonnance', 'scheduled', null],
+            [9, '15:00', $patient5, $doctor1, 45, 'Suivi insuffisance cardiaque', 'scheduled', null],
+            [10, '09:30', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+            [11, '11:00', $patient1, $doctor1, 30, 'Contrôle tensionnel', 'scheduled', null],
+            [14, '09:00', $patient3, $doctor2, 20, 'Consultation générale', 'scheduled', null],
+            [14, '14:00', $patient5, $doctor1, 30, 'Suivi cardiologique', 'scheduled', null],
+            [16, '10:00', $patient4, $doctor2, 20, 'Renouvellement ordonnance', 'scheduled', null],
+            [18, '09:00', $patient1, $doctor1, 30, 'Bilan cardiologique de suivi', 'scheduled', null],
+            [21, '11:00', $patient2, $doctor2, 20, 'Suivi diabète', 'scheduled', null],
+        ];
+
+        foreach ($apptData as [$dayOffset, $time, $apptPatient, $apptDoctor, $duration, $reason, $status, $notes]) {
+            [$hour, $minute] = explode(':', $time);
+            $scheduledAt = (clone $today)->modify(sprintf('%+d days', $dayOffset))->setTime((int) $hour, (int) $minute);
+
+            $appt = (new Appointment())
+                ->setPatient($apptPatient)->setDoctor($apptDoctor)
+                ->setScheduledAt($scheduledAt)
+                ->setDurationMinutes($duration)->setReason($reason)
+                ->setStatus($status);
+            if ($notes) {
+                $appt->setNotes($notes);
+            }
+            $manager->persist($appt);
+        }
 
         // ─── Examens médicaux ─────────────────────────────────────────────────────
         $exam1 = (new MedicalExam())
@@ -856,15 +900,79 @@ class AppFixtures extends Fixture
             ->setInitialDate(new \DateTime('2021-09-01'));
         $manager->persist($treatPerson4);
 
+        // ─── Référentiel CIM-10 (ICD-10) ─────────────────────────────────────────
+        // Seedé ici (et pas seulement dans la migration) car `db-reset` recharge les
+        // fixtures avec purge : sans ce bloc, le référentiel serait vidé après reset.
+        $icd10 = [
+            ['E11.9', 'Diabète sucré de type 2, sans complication', 'IV — Endocrinien/métabolique'],
+            ['E10.9', 'Diabète sucré de type 1, sans complication', 'IV — Endocrinien/métabolique'],
+            ['E66.9', 'Obésité, sans précision', 'IV — Endocrinien/métabolique'],
+            ['E78.5', 'Hyperlipidémie, sans précision', 'IV — Endocrinien/métabolique'],
+            ['I10', 'Hypertension essentielle (primitive)', 'IX — Appareil circulatoire'],
+            ['I20.9', 'Angine de poitrine, sans précision', 'IX — Appareil circulatoire'],
+            ['I21.9', 'Infarctus aigu du myocarde, sans précision', 'IX — Appareil circulatoire'],
+            ['I48.9', 'Fibrillation et flutter auriculaires', 'IX — Appareil circulatoire'],
+            ['I50.9', 'Insuffisance cardiaque, sans précision', 'IX — Appareil circulatoire'],
+            ['I63.9', 'Infarctus cérébral, sans précision', 'IX — Appareil circulatoire'],
+            ['J18.9', 'Pneumopathie, sans précision', 'X — Appareil respiratoire'],
+            ['J44.9', 'BPCO, sans précision', 'X — Appareil respiratoire'],
+            ['J45.9', 'Asthme, sans précision', 'X — Appareil respiratoire'],
+            ['J06.9', 'Infection aiguë des voies respiratoires supérieures', 'X — Appareil respiratoire'],
+            ['K21.9', 'Reflux gastro-œsophagien sans œsophagite', 'XI — Appareil digestif'],
+            ['K29.7', 'Gastrite, sans précision', 'XI — Appareil digestif'],
+            ['K35.8', 'Appendicite aiguë, sans précision', 'XI — Appareil digestif'],
+            ['K80.2', 'Calcul de la vésicule biliaire sans cholécystite', 'XI — Appareil digestif'],
+            ['N39.0', 'Infection des voies urinaires, siège non précisé', 'XIV — Appareil génito-urinaire'],
+            ['N18.9', 'Maladie rénale chronique, sans précision', 'XIV — Appareil génito-urinaire'],
+            ['M54.5', 'Lombalgie basse', 'XIII — Ostéo-articulaire'],
+            ['M79.7', 'Fibromyalgie', 'XIII — Ostéo-articulaire'],
+            ['F32.9', 'Épisode dépressif, sans précision', 'V — Troubles mentaux'],
+            ['F41.1', 'Anxiété généralisée', 'V — Troubles mentaux'],
+            ['F10.2', 'Dépendance à l\'alcool', 'V — Troubles mentaux'],
+            ['G43.9', 'Migraine, sans précision', 'VI — Système nerveux'],
+            ['G40.9', 'Épilepsie, sans précision', 'VI — Système nerveux'],
+            ['A09', 'Gastro-entérite et colite d\'origine infectieuse', 'I — Maladies infectieuses'],
+            ['B34.9', 'Infection virale, sans précision', 'I — Maladies infectieuses'],
+            ['R51', 'Céphalée', 'XVIII — Symptômes et signes'],
+            ['R05', 'Toux', 'XVIII — Symptômes et signes'],
+            ['R10.4', 'Douleurs abdominales, autres et non précisées', 'XVIII — Symptômes et signes'],
+            ['R50.9', 'Fièvre, sans précision', 'XVIII — Symptômes et signes'],
+            ['Z00.0', 'Examen médical général', 'XXI — Facteurs influant sur l\'état de santé'],
+            ['Z34.9', 'Surveillance de grossesse normale', 'XXI — Facteurs influant sur l\'état de santé'],
+        ];
+        foreach ($icd10 as [$code, $label, $chapter]) {
+            $manager->persist((new Icd10Code())->setCode($code)->setLabel($label)->setChapter($chapter));
+        }
+
+        // ─── Consentements RGPD ──────────────────────────────────────────────────
+        $consentData = [
+            [$patient1, 'care', 'granted', '2024-01-15 09:00:00'],
+            [$patient1, 'data_sharing', 'granted', '2024-01-15 09:05:00'],
+            [$patient2, 'care', 'granted', '2024-02-10 14:30:00'],
+            [$patient3, 'care', 'refused', '2024-03-01 11:00:00'],
+            [$patient4, 'dmp', 'withdrawn', '2024-04-20 16:15:00'],
+        ];
+        foreach ($consentData as [$patient, $type, $status, $recordedAt]) {
+            $manager->persist(
+                (new Consent())
+                    ->setPatient($patient)
+                    ->setType($type)
+                    ->setStatus($status)
+                    ->setRecordedAt(new \DateTime($recordedAt))
+            );
+        }
+
         $manager->flush();
 
         echo "\n=== Fixtures chargées avec succès ! ===\n";
         echo sprintf("  - %d médicaments créés\n", count($medData));
         echo "  - 5 patients, 6 utilisateurs, 4 consultations\n";
+        echo sprintf("  - %d rendez-vous (semaines passées, en cours et à venir)\n", count($apptData));
         echo "  - 2 interventions chirurgicales, 4 constantes vitales\n";
         echo "  - 6 antécédents, 5 diagnostics\n";
         echo "  - 3 commentaires, 4 documents, 3 congés\n";
         echo "  - 5 prises de traitement, 4 personnes de confiance\n";
+        echo sprintf("  - %d codes CIM-10, %d consentements\n", count($icd10), count($consentData));
         echo "\nComptes :\n";
         echo "  admin       / admin123\n";
         echo "  dr.martin   / password123 (Cardiologue)\n";

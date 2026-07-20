@@ -21,6 +21,16 @@ services:
     volumes:
       - .:/var/www/html
       - ./config/jwt:/var/www/html/config/jwt
+      # var/cache, var/log et vendor sur des volumes nommés (FS natif du conteneur)
+      # plutôt que sur le bind mount Windows : évite les stats/I-O massives (cache
+      # Symfony, autoload Composer ~6000 fichiers) qui traversent le partage de
+      # fichiers Docker Desktop et font passer chaque requête de quelques ms à
+      # plusieurs secondes. `vendor/` du volume est pré-rempli depuis l'image au
+      # premier démarrage (composer install fait au build) ; après un changement de
+      # dépendances, relancer `docker-compose exec php composer install`.
+      - php_var_cache:/var/www/html/var/cache
+      - php_var_log:/var/www/html/var/log
+      - php_vendor:/var/www/html/vendor
     depends_on:
       - database
     environment:
@@ -46,6 +56,9 @@ services:
 
 volumes:
   db_data:
+  php_var_cache:
+  php_var_log:
+  php_vendor:
 
 
 networks:
