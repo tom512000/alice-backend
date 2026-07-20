@@ -4,6 +4,7 @@ namespace App\DataFixtures;
 
 use App\Entity\Allergy;
 use App\Entity\Appointment;
+use App\Entity\Bed;
 use App\Entity\Comment;
 use App\Entity\Consultation;
 use App\Entity\Diagnosis;
@@ -18,6 +19,7 @@ use App\Entity\Observation;
 use App\Entity\Pathology;
 use App\Entity\Patient;
 use App\Entity\Prescription;
+use App\Entity\Room;
 use App\Entity\Service;
 use App\Entity\Specialty;
 use App\Entity\Stay;
@@ -471,6 +473,71 @@ class AppFixtures extends Fixture
             ->setPatient($patient5)->setService($serviceChirurgie)
             ->setObservation('Hospitalisation pour cholécystectomie laparoscopique.');
         $manager->persist($stay3);
+
+        $manager->flush();
+
+        // ─── Chambres & lits (plan visuel) ───────────────────────────────────────
+        // Position/taille de départ pour peupler le plan ; l'admin les réarrange
+        // ensuite librement en glisser-déposer depuis l'éditeur visuel.
+        $roomData = [
+            // [nom, service, x, y, largeur, hauteur, [libellés des lits]]
+            ['Cardio-11', $serviceCardiologie, 20, 20, 160, 110, ['1', '2']],
+            ['Cardio-12', $serviceCardiologie, 200, 20, 160, 110, ['1', '2']],
+            ['Cardio-13', $serviceCardiologie, 380, 20, 140, 110, ['1']],
+            ['Urgences-5', $serviceUrgences, 20, 20, 140, 110, ['1']],
+            ['Urgences-6', $serviceUrgences, 180, 20, 160, 110, ['1', '2']],
+            ['Urgences-7', $serviceUrgences, 360, 20, 160, 110, ['1', '2']],
+            ['Chir-8', $serviceChirurgie, 20, 20, 140, 110, ['1']],
+            ['Chir-9', $serviceChirurgie, 180, 20, 160, 110, ['1', '2']],
+            ['Pédiatrie-1', $servicePediatrie, 20, 20, 160, 110, ['1', '2']],
+            ['Pédiatrie-2', $servicePediatrie, 200, 20, 160, 110, ['1', '2']],
+            ['Réa-1', $serviceReanimation, 20, 20, 140, 110, ['1']],
+            ['Réa-2', $serviceReanimation, 180, 20, 140, 110, ['1']],
+        ];
+
+        /** @var array<string, Bed> $beds indexé "NomChambre/libellé" */
+        $beds = [];
+        foreach ($roomData as [$roomName, $roomService, $roomX, $roomY, $roomW, $roomH, $bedLabels]) {
+            $room = (new Room())
+                ->setName($roomName)->setService($roomService)
+                ->setPositionX($roomX)->setPositionY($roomY)
+                ->setWidth($roomW)->setHeight($roomH);
+            $manager->persist($room);
+
+            foreach ($bedLabels as $bedLabel) {
+                $bed = (new Bed())->setLabel($bedLabel)->setRoom($room);
+                $manager->persist($bed);
+                $beds["$roomName/$bedLabel"] = $bed;
+            }
+        }
+
+        // Séjour déjà en cours (stay2, Urgences-5) rattaché à son lit → occupé sur le plan.
+        $stay2->setBed($beds['Urgences-5/1']);
+
+        // Séjours supplémentaires (dates relatives à "aujourd'hui") pour peupler le
+        // plan avec les 3 statuts : occupé, réservé (départ futur), libre (le reste).
+        $today = new \DateTime('today');
+
+        $bedStay1 = (new Stay())
+            ->setStartDate((clone $today)->modify('-3 days'))
+            ->setPatient($patient5)->setService($serviceCardiologie)
+            ->setBed($beds['Cardio-11/1'])
+            ->setObservation('Surveillance cardiologique rapprochée.');
+        $manager->persist($bedStay1);
+
+        $bedStay2 = (new Stay())
+            ->setStartDate((clone $today)->modify('+2 days'))
+            ->setPatient($patient2)->setService($serviceChirurgie)
+            ->setBed($beds['Chir-9/1'])
+            ->setObservation('Admission programmée — bilan préopératoire.');
+        $manager->persist($bedStay2);
+
+        $bedStay3 = (new Stay())
+            ->setStartDate((clone $today)->modify('-1 days'))
+            ->setPatient($patient4)->setService($servicePediatrie)
+            ->setBed($beds['Pédiatrie-1/1'])
+            ->setObservation('Surveillance post-angine.');
+        $manager->persist($bedStay3);
 
         $manager->flush();
 
@@ -968,6 +1035,7 @@ class AppFixtures extends Fixture
         echo sprintf("  - %d médicaments créés\n", count($medData));
         echo "  - 5 patients, 6 utilisateurs, 4 consultations\n";
         echo sprintf("  - %d rendez-vous (semaines passées, en cours et à venir)\n", count($apptData));
+        echo sprintf("  - %d chambres, %d lits (plan visuel)\n", count($roomData), count($beds));
         echo "  - 2 interventions chirurgicales, 4 constantes vitales\n";
         echo "  - 6 antécédents, 5 diagnostics\n";
         echo "  - 3 commentaires, 4 documents, 3 congés\n";

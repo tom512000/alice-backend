@@ -47,16 +47,16 @@ class Stay
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['stay:read'])]
+    #[Groups(['stay:read', 'bed:read'])]
     private ?int $id = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
-    #[Groups(['stay:read', 'stay:write'])]
+    #[Groups(['stay:read', 'stay:write', 'bed:read'])]
     #[Assert\NotNull(message: 'La date de début est obligatoire')]
     private ?\DateTimeInterface $startDate = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
-    #[Groups(['stay:read', 'stay:write'])]
+    #[Groups(['stay:read', 'stay:write', 'bed:read'])]
     private ?\DateTimeInterface $endDate = null;
 
     #[ORM\Column(length: 50, nullable: true)]
@@ -69,13 +69,17 @@ class Stay
 
     #[ORM\ManyToOne(targetEntity: Patient::class, inversedBy: 'stays')]
     #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['stay:read', 'stay:write'])]
+    #[Groups(['stay:read', 'stay:write', 'bed:read'])]
     #[Assert\NotNull(message: 'Le patient est obligatoire')]
     private ?Patient $patient = null;
 
     #[ORM\ManyToOne(targetEntity: Service::class, inversedBy: 'stays')]
     #[Groups(['stay:read', 'stay:write'])]
     private ?Service $service = null;
+
+    #[ORM\ManyToOne(targetEntity: Bed::class, inversedBy: 'stays')]
+    #[Groups(['stay:read', 'stay:write'])]
+    private ?Bed $bed = null;
 
     #[ORM\OneToMany(targetEntity: Observation::class, mappedBy: 'stay', cascade: ['persist', 'remove'])]
     #[Groups(['stay:read'])]
@@ -126,6 +130,9 @@ class Stay
 
     public function getService(): ?Service { return $this->service; }
     public function setService(?Service $service): static { $this->service = $service; return $this; }
+
+    public function getBed(): ?Bed { return $this->bed; }
+    public function setBed(?Bed $bed): static { $this->bed = $bed; return $this; }
 
     public function getObservations(): Collection { return $this->observations; }
     public function addObservation(Observation $observation): static
