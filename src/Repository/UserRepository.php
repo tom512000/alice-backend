@@ -32,4 +32,24 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->getEntityManager()->persist($user);
         $this->getEntityManager()->flush();
     }
+
+    /**
+     * Emails de tous les ROLE_ADMIN ayant un email renseigné. `roles` est une colonne
+     * JSON : on filtre en PHP via getRoles() plutôt qu'avec un LIKE DQL (non supporté
+     * nativement sur json/jsonb par Postgres).
+     *
+     * @return list<string>
+     */
+    public function findAdminEmails(): array
+    {
+        $candidates = $this->createQueryBuilder('u')
+            ->andWhere('u.email IS NOT NULL')
+            ->getQuery()
+            ->getResult();
+
+        return array_values(array_filter(array_map(
+            static fn (User $u) => in_array('ROLE_ADMIN', $u->getRoles(), true) ? $u->getEmail() : null,
+            $candidates,
+        )));
+    }
 }
