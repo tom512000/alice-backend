@@ -1,0 +1,19 @@
+<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1a1a1a; line-height: 1.5;">
+    <p style="color: #b91c1c; font-weight: bold;">Alerte sécurité : blocage allergie outrepassé</p>
+
+    <p>
+        Le prescripteur <strong>{{ prescriberName }}</strong> a confirmé la prescription n°{{ prescription.id }}
+        {% if patient %}pour le patient <strong>{{ patient.firstname }} {{ patient.lastname }}</strong>{% endif %}
+        malgré un conflit allergie/médicament détecté :
+    </p>
+
+    <ul>
+        {% for conflict in conflicts %}
+            <li>{{ conflict.medicine }} (allergie connue : {{ conflict.allergy }})</li>
+        {% endfor %}
+    </ul>
+
+    <p>Merci de vérifier ce dossier si nécessaire.</p>
+
+    <p style="color: #6b7280; font-size: 12px;">Alice DPI — message automatique, merci de ne pas répondre.</p>
+</div>

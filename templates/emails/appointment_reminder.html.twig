@@ -1,0 +1,19 @@
+<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1a1a1a; line-height: 1.5;">
+    <p>Bonjour {{ appointment.patient.firstname }} {{ appointment.patient.lastname }},</p>
+
+    <p>
+        Nous vous rappelons votre rendez-vous prévu le
+        <strong>{{ appointment.scheduledAt|date('d/m/Y à H:i') }}</strong>
+        {% if appointment.doctor %}
+            avec {{ appointment.doctor.firstname }} {{ appointment.doctor.lastname }}
+        {% endif %}.
+    </p>
+
+    {% if appointment.reason %}
+        <p><strong>Motif :</strong> {{ appointment.reason }}</p>
+    {% endif %}
+
+    <p>Merci de nous contacter au plus vite si vous ne pouvez pas vous présenter.</p>
+
+    <p style="color: #6b7280; font-size: 12px;">Alice DPI — message automatique, merci de ne pas répondre.</p>
+</div>

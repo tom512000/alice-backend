@@ -103,3 +103,13 @@ phpstan: ## Analyse le code avec PHPStan
 # API
 api-doc: ## Affiche la documentation API
 	@echo "API Documentation disponible sur: http://localhost:8080/api"
+
+# Notifications
+worker-logs: ## Affiche les logs du worker async (emails)
+	docker-compose logs -f worker
+
+send-reminders: ## Déclenche manuellement l'envoi des rappels de RDV
+	docker-compose exec php php bin/console app:send-appointment-reminders
+
+messenger-consume: ## Lance le consumer Messenger au premier plan (debug)
+	docker-compose exec php php bin/console messenger:consume async -vv

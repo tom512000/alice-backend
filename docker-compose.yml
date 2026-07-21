@@ -36,11 +36,14 @@ services:
       - php_var_uploads:/var/www/html/var/uploads
     depends_on:
       - database
+      - mailpit
     environment:
       DATABASE_URL: "postgresql://alice:alice_password@database:5432/alice_db?serverVersion=16&charset=utf8"
       APP_ENV: dev
       APP_SECRET: ${APP_SECRET:-change-me}
       JWT_PASSPHRASE: ${JWT_PASSPHRASE:-change-me}
+      MAILER_DSN: smtp://mailpit:1025
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
     networks:
       - alice_network
 
@@ -56,6 +59,41 @@ services:
       - php
     networks:
       - alice_network
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: alice_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - alice_network
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alice_worker
+    volumes:
+      - .:/var/www/html
+      - ./config/jwt:/var/www/html/config/jwt
+      - php_var_cache:/var/www/html/var/cache
+      - php_var_log:/var/www/html/var/log
+      - php_vendor:/var/www/html/vendor
+    depends_on:
+      - database
+      - mailpit
+    environment:
+      DATABASE_URL: "postgresql://alice:alice_password@database:5432/alice_db?serverVersion=16&charset=utf8"
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-change-me}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-change-me}
+      MAILER_DSN: smtp://mailpit:1025
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+    networks:
+      - alice_network
+    restart: unless-stopped
+    command: ["bash", "/var/www/html/docker/worker-entrypoint.sh"]
 
 volumes:
   db_data:

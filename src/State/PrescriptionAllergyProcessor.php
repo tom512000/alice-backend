@@ -5,10 +5,13 @@ namespace App\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Prescription;
+use App\Message\AllergyOverrideAlertMessage;
 use App\Service\AllergyCrossChecker;
 use App\Service\GeminiClient;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Contrôle d'aide à la prescription : bloque l'enregistrement d'une prescription
@@ -26,21 +29,39 @@ class PrescriptionAllergyProcessor implements ProcessorInterface
         private ProcessorInterface $processor,
         private AllergyCrossChecker $checker,
         private GeminiClient $gemini,
+        private MessageBusInterface $bus,
+        private LoggerInterface $logger,
     ) {}
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
     {
-        if ($data instanceof Prescription && !$data->isOverrideAllergyWarning()) {
+        $conflicts = [];
+        if ($data instanceof Prescription) {
             $patient = $data->getConsultation()?->getPatient();
             if ($patient !== null) {
                 $conflicts = $this->checker->check($patient, $data->getTreatments());
-                if ($conflicts !== []) {
-                    throw new UnprocessableEntityHttpException($this->buildMessage($conflicts));
-                }
+            }
+
+            if ($conflicts !== [] && !$data->isOverrideAllergyWarning()) {
+                throw new UnprocessableEntityHttpException($this->buildMessage($conflicts));
             }
         }
 
-        return $this->processor->process($data, $operation, $uriVariables, $context);
+        $result = $this->processor->process($data, $operation, $uriVariables, $context);
+
+        if ($data instanceof Prescription && $conflicts !== [] && $data->isOverrideAllergyWarning() && $result instanceof Prescription) {
+            try {
+                $this->bus->dispatch(new AllergyOverrideAlertMessage(
+                    $result->getId(),
+                    $data->getUser()?->getId(),
+                    $conflicts,
+                ));
+            } catch (\Throwable $e) {
+                $this->logger->error('Échec dispatch alerte allergie override', ['exception' => $e]);
+            }
+        }
+
+        return $result;
     }
 
     /** @param list<array{allergy: string, medicine: string}> $conflicts */

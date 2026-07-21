@@ -67,6 +67,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\Length(min: 3, max: 180)]
     private ?string $login = null;
 
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Groups(['user:read', 'user:write'])]
+    #[Assert\Email(message: 'Adresse email invalide')]
+    private ?string $email = null;
+
     #[ORM\Column]
     #[Groups(['user:read', 'user:write'])]
     private array $roles = [];
@@ -176,6 +181,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getLogin(): ?string { return $this->login; }
     public function setLogin(string $login): static { $this->login = $login; return $this; }
+
+    public function getEmail(): ?string { return $this->email; }
+    public function setEmail(?string $email): static { $this->email = $email; return $this; }
 
     public function getUserIdentifier(): string { return (string) $this->login; }
 
