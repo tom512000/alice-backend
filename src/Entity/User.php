@@ -114,6 +114,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['user:read', 'user:write'])]
     private ?string $number = null;
 
+    #[ORM\Column(length: 30, nullable: true)]
+    #[Groups(['user:read', 'user:write'])]
+    #[Assert\Length(max: 30, maxMessage: 'Le téléphone ne peut dépasser 30 caractères')]
+    private ?string $phone = null;
+
     #[ORM\ManyToOne(targetEntity: Specialty::class, inversedBy: 'users')]
     #[Groups(['user:read', 'user:write'])]
     private ?Specialty $specialty = null;
@@ -210,6 +215,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getNumber(): ?string { return $this->number; }
     public function setNumber(?string $number): static { $this->number = $number; return $this; }
+
+    public function getPhone(): ?string { return $this->phone; }
+    public function setPhone(?string $phone): static { $this->phone = $phone; return $this; }
 
     public function getSpecialty(): ?Specialty { return $this->specialty; }
     public function setSpecialty(?Specialty $specialty): static { $this->specialty = $specialty; return $this; }

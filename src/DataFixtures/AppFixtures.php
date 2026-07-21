@@ -65,7 +65,7 @@ class AppFixtures extends Fixture
             ->setPassword($this->passwordHasher->hashPassword(new User(), 'admin123'))
             ->setRoles(['ROLE_ADMIN'])
             ->setLastname('Admin')->setFirstname('Super')
-            ->setGender('M')->setService($serviceUrgences);
+            ->setGender('M')->setPhone('01 40 00 00 01')->setService($serviceUrgences);
         $manager->persist($admin);
 
         $doctor1 = (new User())
@@ -73,7 +73,7 @@ class AppFixtures extends Fixture
             ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
             ->setRoles(['ROLE_DOCTOR'])
             ->setLastname('Martin')->setFirstname('Pierre')
-            ->setGender('M')->setNumber('RPPS-12345')
+            ->setGender('M')->setNumber('RPPS-12345')->setPhone('01 40 00 10 01')
             ->setSpecialty($specialtyCardio)->setService($serviceCardiologie);
         $manager->persist($doctor1);
 
@@ -82,7 +82,7 @@ class AppFixtures extends Fixture
             ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
             ->setRoles(['ROLE_DOCTOR'])
             ->setLastname('Dubois')->setFirstname('Marie')
-            ->setGender('F')->setNumber('RPPS-12346')
+            ->setGender('F')->setNumber('RPPS-12346')->setPhone('01 40 00 10 02')
             ->setSpecialty($specialtyGeneraliste)->setService($serviceUrgences);
         $manager->persist($doctor2);
 
@@ -91,7 +91,7 @@ class AppFixtures extends Fixture
             ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
             ->setRoles(['ROLE_DOCTOR'])
             ->setLastname('Leroy')->setFirstname('Thomas')
-            ->setGender('M')->setNumber('RPPS-12347')
+            ->setGender('M')->setNumber('RPPS-12347')->setPhone('01 40 00 10 03')
             ->setSpecialty($specialtyChirurgien)->setService($serviceChirurgie);
         $manager->persist($surgeon);
 
@@ -100,7 +100,7 @@ class AppFixtures extends Fixture
             ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
             ->setRoles(['ROLE_DOCTOR'])
             ->setLastname('Bernard')->setFirstname('Alain')
-            ->setGender('M')->setNumber('RPPS-12348')
+            ->setGender('M')->setNumber('RPPS-12348')->setPhone('01 40 00 10 04')
             ->setSpecialty($specialtyAnesthesio)->setService($serviceReanimation);
         $manager->persist($anesthesio);
 
@@ -109,7 +109,7 @@ class AppFixtures extends Fixture
             ->setPassword($this->passwordHasher->hashPassword(new User(), 'password123'))
             ->setRoles(['ROLE_NURSE'])
             ->setLastname('Bernard')->setFirstname('Sophie')
-            ->setGender('F')
+            ->setGender('F')->setPhone('01 40 00 20 01')
             ->setSpecialty($specialtyInfirmier)->setService($servicePediatrie);
         $manager->persist($nurse1);
 
