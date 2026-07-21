@@ -31,6 +31,9 @@ services:
       - php_var_cache:/var/www/html/var/cache
       - php_var_log:/var/www/html/var/log
       - php_vendor:/var/www/html/vendor
+      # Uploads sur volume nommé (FS conteneur) : évite le "Permission denied" du
+      # bind mount Windows et persiste les fichiers entre redémarrages.
+      - php_var_uploads:/var/www/html/var/uploads
     depends_on:
       - database
     environment:
@@ -59,6 +62,7 @@ volumes:
   php_var_cache:
   php_var_log:
   php_vendor:
+  php_var_uploads:
 
 
 networks:

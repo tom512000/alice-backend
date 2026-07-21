@@ -6,6 +6,7 @@ use App\Entity\Bed;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -75,6 +76,35 @@ class MonitoringController extends AbstractController
         return $response;
     }
 
+    /**
+     * Historique « à la volée » (option A) : les constantes étant une fonction
+     * déterministe de (lit, temps), on RECONSTRUIT la courbe des dernières minutes
+     * en échantillonnant la fonction — aucun stockage. Le dernier point coïncide
+     * avec la valeur live du flux.
+     */
+    #[Route('/history', methods: ['GET'])]
+    public function history(Request $request): JsonResponse
+    {
+        $bedId = (int) $request->query->get('bedId', 0);
+        if ($bedId <= 0) {
+            return new JsonResponse(['error' => 'Paramètre bedId requis.'], 400);
+        }
+        $minutes = max(1, min(180, (int) $request->query->get('minutes', 30)));
+        $points = max(10, min(240, (int) $request->query->get('points', 90)));
+
+        $now = microtime(true);
+        $window = $minutes * 60;
+        $step = $window / ($points - 1);
+
+        $series = [];
+        for ($i = 0; $i < $points; $i++) {
+            $t = $now - $window + $i * $step;
+            $series[] = ['ts' => (int) round($t * 1000)] + $this->rawVitals($bedId, $t);
+        }
+
+        return new JsonResponse(['bedId' => $bedId, 'minutes' => $minutes, 'points' => $series]);
+    }
+
     /** @return list<array<string,mixed>> constantes des lits actuellement occupés */
     private function collectVitals(float $t): array
     {
@@ -104,8 +134,14 @@ class MonitoringController extends AbstractController
         return $out;
     }
 
-    /** @return list<array{key:string,label:string,unit:string,value:int|float|string,severity:string}> */
-    private function generateMetrics(int $bedId, float $t): array
+    /**
+     * Valeurs numériques brutes des constantes pour un lit à l'instant $t.
+     * Déterministe (seed = lit, phase = temps) : c'est la source unique de la
+     * forme d'onde, partagée par le live, le flux et l'historique.
+     *
+     * @return array{heartRate:int,spo2:int,systolic:int,diastolic:int,respiratoryRate:int,temperature:float}
+     */
+    private function rawVitals(int $bedId, float $t): array
     {
         $phase = $bedId * 1.7;
         $unstable = $bedId % 5; // désigne le type d'instabilité éventuel de ce lit
@@ -124,8 +160,6 @@ class MonitoringController extends AbstractController
         $sys = 122.0 + 16.0 * sin($t / 37 + $phase);
         $dia = 78.0 + 8.0 * sin($t / 37 + $phase + 1);
         if ($unstable === 3) { $sys = 150.0 + 40.0 * sin($t / 27 + $phase); } // poussées hypertensives
-        $sys = (int) round($sys);
-        $dia = (int) round($dia);
 
         // Fréquence respiratoire (/min)
         $respiratoryRate = (int) round(16 + 3 * sin($t / 29 + $phase));
@@ -134,6 +168,27 @@ class MonitoringController extends AbstractController
         $tempCenter = 36.9; $tempAmp = 0.5;
         if ($unstable === 1) { $tempCenter = 38.1; $tempAmp = 1.4; }        // pics fébriles
         $temperature = round($tempCenter + $tempAmp * sin($t / 47 + $phase), 1);
+
+        return [
+            'heartRate' => $heartRate,
+            'spo2' => $spo2,
+            'systolic' => (int) round($sys),
+            'diastolic' => (int) round($dia),
+            'respiratoryRate' => $respiratoryRate,
+            'temperature' => $temperature,
+        ];
+    }
+
+    /** @return list<array{key:string,label:string,unit:string,value:int|float|string,severity:string}> */
+    private function generateMetrics(int $bedId, float $t): array
+    {
+        $v = $this->rawVitals($bedId, $t);
+        $heartRate = $v['heartRate'];
+        $spo2 = $v['spo2'];
+        $sys = $v['systolic'];
+        $dia = $v['diastolic'];
+        $respiratoryRate = $v['respiratoryRate'];
+        $temperature = $v['temperature'];
 
         return [
             ['key' => 'heartRate',       'label' => 'FC',   'unit' => 'bpm',  'value' => $heartRate,       'severity' => $this->classify($heartRate, 50, 110, 40, 130)],

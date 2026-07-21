@@ -36,7 +36,9 @@ COPY . .
 RUN composer dump-autoload --optimize
 
 # Create necessary directories and set permissions
-RUN mkdir -p /var/www/html/var && \
+# (var/uploads est monté sur un volume nommé en dev : le créer ici owned www-data
+#  garantit que le volume s'initialise avec les bons droits d'écriture.)
+RUN mkdir -p /var/www/html/var/uploads/documents && \
     chown -R www-data:www-data /var/www/html/var && \
     chmod -R 775 /var/www/html/var
 
