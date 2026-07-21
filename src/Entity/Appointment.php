@@ -87,6 +87,10 @@ class Appointment
     #[Groups(['appointment:read', 'appointment:write'])]
     private ?string $notes = null;
 
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['appointment:read'])]
+    private ?\DateTimeImmutable $reminderSentAt = null;
+
     #[ORM\Column(type: Types::DATETIME_MUTABLE)]
     #[Groups(['appointment:read'])]
     private ?\DateTimeInterface $createdAt = null;
@@ -130,6 +134,9 @@ class Appointment
 
     public function getNotes(): ?string { return $this->notes; }
     public function setNotes(?string $notes): static { $this->notes = $notes; return $this; }
+
+    public function getReminderSentAt(): ?\DateTimeImmutable { return $this->reminderSentAt; }
+    public function setReminderSentAt(?\DateTimeImmutable $reminderSentAt): static { $this->reminderSentAt = $reminderSentAt; return $this; }
 
     public function getCreatedAt(): ?\DateTimeInterface { return $this->createdAt; }
     public function getUpdatedAt(): ?\DateTimeInterface { return $this->updatedAt; }
