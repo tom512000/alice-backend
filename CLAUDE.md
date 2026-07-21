@@ -34,8 +34,8 @@ make cache            # vider le cache Symfony
 make logs             # logs en temps réel
 ```
 
-URL de l'API : `http://localhost:8080/api`
-Doc Swagger : `http://localhost:8080/api/docs`
+URL de l'API : `http://localhost:8081/api`
+Doc Swagger : `http://localhost:8081/api/docs`
 
 ## Architecture
 
@@ -81,7 +81,7 @@ docker/nginx/        # Config Nginx
 Chaque entité expose automatiquement : `GET /api/{ressource}`, `POST`, `GET /{id}`, `PUT /{id}`, `PATCH /{id}`, `DELETE /{id}`
 
 **Auth :**
-- `POST /api/login_check` — connexion (retourne un JWT)
+- `POST /api/login_check` — connexion (retourne un JWT). Corps attendu : `{"login": "...", "password": "..."}` (champ `login`, pas `username` — cf. `username_path: login` dans `security.yaml`)
 
 **Accès :** toutes les routes `/api/*` requièrent `IS_AUTHENTICATED_FULLY` sauf `/api/login` et `/api/docs`.
 

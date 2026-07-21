@@ -71,8 +71,8 @@ make test-coverage   # Lance les tests avec coverage
 
 ## Accès
 
-- **API** : http://localhost:8080/api
-- **Documentation API** : http://localhost:8080/api/docs
+- **API** : http://localhost:8081/api
+- **Documentation API** : http://localhost:8081/api/docs
 - **Base de données** : localhost:5432
   - User: alice
   - Password: alice_password
@@ -85,11 +85,11 @@ L'API utilise JWT pour l'authentification.
 ### Connexion
 
 ```bash
-POST http://localhost:8080/api/login_check
+POST http://localhost:8081/api/login_check
 Content-Type: application/json
 
 {
-  "username": "admin",
+  "login": "admin",
   "password": "admin123"
 }
 ```
