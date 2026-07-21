@@ -1,15 +1,14 @@
 # Stack de PRODUCTION du backend Alice.
-# Lancement :  docker compose -f docker-compose.prod.yml up -d --build
+# Local (prod-like) :  docker compose --env-file .env.deploy -f docker-compose.prod.yml up -d --build
+# VPS (déploiement)  :  + -f docker-compose.vps.yml  (réseau Caddy)
 #
 # Différences avec docker-compose.yml (dev) :
-#  - image construite depuis Dockerfile.prod (sans dev-deps, opcache, APP_ENV=prod) ;
-#  - AUCUN bind mount du source : le code est figé dans l'image et partagé à nginx
-#    via le volume `app_code` (initialisé depuis l'image au premier démarrage) ;
-#  - ports décalés (nginx 8080, db 5434) pour cohabiter avec la stack de dev ;
-#  - migrations + warmup joués automatiquement par l'entrypoint prod.
-#
-# ⚠️ opcache.validate_timestamps=0 + volume `app_code` persistant : après un
-#    changement de code, refaire `down -v` puis `up -d --build` pour rafraîchir.
+#  - images construites depuis Dockerfile.prod (sans dev-deps, opcache, APP_ENV=prod) ;
+#  - AUCUN bind mount ni volume de code : le code est FIGÉ dans les images (php,
+#    worker via stage `prod` ; nginx via stage `nginx-prod` qui bake public/).
+#    -> chaque rebuild sert bien le code à jour (indispensable pour la CD) ;
+#  - ports décalés (nginx 8080, db 5434) bindés loopback pour cohabiter avec le dev ;
+#  - migrations + fixtures (démo) + warmup joués par l'entrypoint prod.
 
 # Nom de projet distinct : indispensable pour NE PAS écraser la stack de dev
 # (docker-compose.yml, projet « alice-backend ») qui partage les mêmes clés de service.
@@ -24,8 +23,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alice_password}
       POSTGRES_DB: alice_db
     ports:
-      # Bind loopback : accès local/debug sans exposition publique (sur le VPS,
-      # Caddy atteint les conteneurs par leur nom via le réseau proxy, pas par ce port).
       - "127.0.0.1:5434:5432"
     volumes:
       - db_data_prod:/var/lib/postgresql/data
@@ -36,9 +33,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.prod
+      target: prod
     container_name: alice_php_prod
     volumes:
-      - app_code:/var/www/html
+      # Seuls les uploads persistent ; le code reste celui de l'image.
       - php_var_uploads_prod:/var/www/html/var/uploads
     depends_on:
       - database
@@ -57,13 +55,13 @@ services:
     restart: unless-stopped
 
   nginx:
-    image: nginx:alpine
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: nginx-prod
     container_name: alice_nginx_prod
     ports:
       - "127.0.0.1:8080:80"
-    volumes:
-      - app_code:/var/www/html:ro
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - php
     networks:
@@ -83,9 +81,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.prod
+      target: prod
     container_name: alice_worker_prod
     volumes:
-      - app_code:/var/www/html
       - php_var_uploads_prod:/var/www/html/var/uploads
     depends_on:
       - database
@@ -109,7 +107,6 @@ services:
 
 volumes:
   db_data_prod:
-  app_code:
   php_var_uploads_prod:
 
 networks:

@@ -16,7 +16,7 @@ php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
 
 # Démo : on (re)charge les fixtures à chaque déploiement (purge + reload).
 echo "[prod-entrypoint] Chargement des fixtures (démo, purge + reload)..."
-php bin/console doctrine:fixtures:load --no-interaction
+php bin/console doctrine:fixtures:load --no-interaction || echo "[prod-entrypoint] WARN: fixtures non chargées (on continue)"
 
 echo "[prod-entrypoint] Réchauffage du cache..."
 php bin/console cache:clear --no-warmup
