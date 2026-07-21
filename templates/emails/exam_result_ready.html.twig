@@ -1,0 +1,13 @@
+<div style="font-family: Arial, sans-serif; font-size: 14px; color: #1a1a1a; line-height: 1.5;">
+    <p>Bonjour {{ exam.prescribedBy.firstname }} {{ exam.prescribedBy.lastname }},</p>
+
+    <p>
+        Le résultat de l'examen <strong>{{ exam.type }}</strong>
+        {% if exam.patient %}pour le patient <strong>{{ exam.patient.firstname }} {{ exam.patient.lastname }}</strong>{% endif %}
+        est disponible{% if exam.resultDate %} (daté du {{ exam.resultDate|date('d/m/Y') }}){% endif %}.
+    </p>
+
+    <p>Vous pouvez le consulter dans le dossier patient sur Alice DPI.</p>
+
+    <p style="color: #6b7280; font-size: 12px;">Alice DPI — message automatique, merci de ne pas répondre.</p>
+</div>
