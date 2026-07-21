@@ -1,0 +1,18 @@
+# Override VPS (à combiner avec docker-compose.prod.yml).
+#   docker compose -f docker-compose.prod.yml -f docker-compose.vps.yml up -d --build
+#
+# Rattache le nginx backend au réseau du reverse-proxy Caddy (lebonlitre_default)
+# pour que Caddy l'atteigne par son nom de conteneur `alice_nginx_prod`.
+# (nginx reste aussi sur alice_prod_network pour joindre php.)
+name: alice-backend-prod
+
+services:
+  nginx:
+    networks:
+      - alice_prod_network
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: lebonlitre_default
