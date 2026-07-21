@@ -1,0 +1,3 @@
+# Force LF sur les scripts shell : ils tournent dans les conteneurs Linux et
+# CRLF (checkout Windows) casse l'exécution (ex. worker-entrypoint.sh → $'\r').
+*.sh text eol=lf
