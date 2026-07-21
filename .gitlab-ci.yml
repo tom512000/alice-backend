@@ -1,0 +1,36 @@
+stages:
+  - commit-lint
+  - test
+  - deploy
+
+commit-lint:
+  stage: commit-lint
+  image: node:20-alpine
+  script:
+    - npm install --no-save @commitlint/cli @commitlint/config-conventional
+    - npx commitlint --last --verbose
+
+test:
+  stage: test
+  image: php:8.4-cli
+  before_script:
+    - apt-get update && apt-get install -y git unzip libzip-dev libpq-dev libicu-dev libonig-dev libsodium-dev
+    - docker-php-ext-install pdo pdo_pgsql intl zip sodium
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer install --prefer-dist --no-progress
+  script:
+    - vendor/bin/phpunit
+  # Les tests (tests/Entity/*) sont de purs PHPUnit\Framework\TestCase, sans boot
+  # Symfony ni connexion DB - pas besoin de service Postgres ici.
+
+deploy:
+  stage: deploy
+  image: docker:24
+  services:
+    - docker:24-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -t alice-backend:$CI_COMMIT_SHORT_SHA .
+  # Idem frontend : vérifie juste que l'image build, pas de push registre/serveur.
