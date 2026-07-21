@@ -78,6 +78,23 @@ make test-coverage   # Lance les tests avec coverage
   - Password: alice_password
   - Database: alice_db
 
+## Environnements Docker : dev & prod
+
+Deux configurations, lançables en parallèle (ports décalés, projets Compose isolés) :
+
+| Env | Commande | Image | Accès |
+|-----|----------|-------|-------|
+| **dev** | `make up` (`docker-compose.yml`) | `Dockerfile` (deps complètes, source monté, `APP_ENV=dev`) | API `8081`, db `5432`, mailpit `8025` |
+| **prod (local)** | `docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.vps.yml up -d --build`* | `Dockerfile.prod` (sans dev-deps, opcache, code figé, `APP_ENV=prod`) | API `8080`, db `5434`, mailpit `8026` (loopback) |
+
+\* En local, omettre `-f docker-compose.vps.yml` (l'override VPS rattache nginx au réseau du reverse-proxy Caddy et n'existe que sur le serveur). Créer un `.env.deploy` (voir `APP_SECRET`, `POSTGRES_PASSWORD`, `JWT_PASSPHRASE`).
+
+En prod, `Dockerfile.prod` produit deux images : le stage `prod` (php-fpm/worker) et le stage `nginx-prod` (nginx + `public/` baké). L'entrypoint prod (`docker/prod-entrypoint.sh`) attend la DB, applique les migrations, **charge les fixtures (purge+reload — mode démo)** et chauffe le cache avant de lancer php-fpm.
+
+## Déploiement continu
+
+Sur **merge/push vers `main`**, la pipeline GitLab (`.gitlab-ci.yml`) déploie automatiquement sur le VPS et met à jour **https://alice.omnitill.fr** : le job `deploy` (uniquement sur `main`) `rsync` le code vers le serveur puis relance la stack prod via `docker compose`. Le déploiement n'a lieu que si `commit-lint` et `test` passent. Voir le `CLAUDE.md` racine pour les détails (Caddy, secrets, TLS).
+
 ## Authentification
 
 L'API utilise JWT pour l'authentification.

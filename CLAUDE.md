@@ -37,6 +37,12 @@ make logs             # logs en temps réel
 URL de l'API : `http://localhost:8081/api`
 Doc Swagger : `http://localhost:8081/api/docs`
 
+## Environnements & déploiement
+
+- **dev** : `docker-compose.yml` + `Dockerfile` (`make up`), `APP_ENV=dev`, source bind-monté, API sur `8081`.
+- **prod** : `docker-compose.prod.yml` (+ `docker-compose.vps.yml` sur le serveur) + `Dockerfile.prod`. Sans dev-deps, opcache, code figé dans les images (php/worker = stage `prod`, nginx = stage `nginx-prod` qui bake `public/`). Entrypoint `docker/prod-entrypoint.sh` : attente DB → migrations → **fixtures (purge+reload, démo)** → warmup. Secrets via `.env.deploy` (host, non versionné). Lancement : `docker compose --env-file .env.deploy -f docker-compose.prod.yml [-f docker-compose.vps.yml] up -d --build`.
+- **CD** : sur merge/push vers `main`, le job `deploy` du `.gitlab-ci.yml` (main uniquement) `rsync` le code sur le VPS et relance la stack prod → **https://alice.omnitill.fr**. Détails dans le `CLAUDE.md` racine.
+
 ## Architecture
 
 ```
