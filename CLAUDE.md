@@ -42,6 +42,7 @@ Doc Swagger : `http://localhost:8081/api/docs`
 - **dev** : `docker-compose.yml` + `Dockerfile` (`make up`), `APP_ENV=dev`, source bind-monté, API sur `8081`.
 - **prod** : `docker-compose.prod.yml` (+ `docker-compose.vps.yml` sur le serveur) + `Dockerfile.prod`. Sans dev-deps, opcache, code figé dans les images (php/worker = stage `prod`, nginx = stage `nginx-prod` qui bake `public/`). Entrypoint `docker/prod-entrypoint.sh` : attente DB → migrations → **fixtures (purge+reload, démo)** → warmup. Secrets via `.env.deploy` (host, non versionné). Lancement : `docker compose --env-file .env.deploy -f docker-compose.prod.yml [-f docker-compose.vps.yml] up -d --build`.
 - **CD** : sur merge/push vers `main`, le job `deploy` du `.gitlab-ci.yml` (main uniquement) `rsync` le code sur le VPS et relance la stack prod → **https://alice.omnitill.fr**. Détails dans le `CLAUDE.md` racine.
+- **Clés JWT en prod** : `config/jwt/*.pem` est gitignore, donc absent du dépôt. En prod, les clés vivent sur le host (`/opt/alice/backend/config/jwt/`) et sont **exclues du `rsync --delete`** ; le build les embarque via `COPY . .`. Sans elles → `JWTEncodeFailureException` (500 au login). À sauvegarder séparément.
 
 ## Architecture
 
