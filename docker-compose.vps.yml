@@ -12,6 +12,13 @@ services:
       - alice_prod_network
       - proxy
 
+  # Mailpit aussi sur le réseau du proxy : Caddy le sert sur
+  # https://alice.omnitill.fr/mailpit (basic auth côté Caddy).
+  mailpit:
+    networks:
+      - alice_prod_network
+      - proxy
+
 networks:
   proxy:
     external: true

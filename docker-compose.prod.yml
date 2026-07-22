@@ -72,6 +72,10 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     container_name: alice_mailpit_prod
+    environment:
+      # UI servie sous /mailpit : permet de l'exposer via Caddy sur
+      # https://alice.omnitill.fr/mailpit (protégée par basic auth, cf. Caddyfile).
+      MP_WEBROOT: /mailpit
     ports:
       - "127.0.0.1:8026:8025"
     networks:
