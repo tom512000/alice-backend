@@ -27,14 +27,28 @@ test:
   # Les tests (tests/Entity/*) sont de purs PHPUnit\Framework\TestCase, sans boot
   # Symfony ni connexion DB - pas besoin de service Postgres ici.
 
+# Déploiement automatique en prod sur le VPS, UNIQUEMENT sur merge/push vers main.
+# Ship le code (rsync) puis reconstruit la stack prod via docker compose sur le VPS.
+# Clé SSH fournie par la variable CI DEPLOY_SSH_KEY (type File, user `deploy`).
 deploy:
   stage: deploy
-  image: docker:24
-  services:
-    - docker:24-dind
+  image: alpine:3.20
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
   variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    DEPLOY_HOST: "<vps-host>"
+    DEPLOY_USER: "deploy"
+    DEPLOY_PATH: "/opt/alice/backend"
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - cp "$DEPLOY_SSH_KEY" ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
   script:
-    - docker build -t alice-backend:$CI_COMMIT_SHORT_SHA .
-  # Idem frontend : vérifie juste que l'image build, pas de push registre/serveur.
+    - rsync -az --delete
+        --exclude='.git' --exclude='vendor' --exclude='node_modules'
+        --exclude='var' --exclude='.env.deploy'
+        -e "ssh -i ~/.ssh/id_ed25519"
+        ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+    - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST"
+        "cd $DEPLOY_PATH && docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.vps.yml up -d --build && docker image prune -f"

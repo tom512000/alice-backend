@@ -1,0 +1,114 @@
+# Stack de PRODUCTION du backend Alice.
+# Local (prod-like) :  docker compose --env-file .env.deploy -f docker-compose.prod.yml up -d --build
+# VPS (déploiement)  :  + -f docker-compose.vps.yml  (réseau Caddy)
+#
+# Différences avec docker-compose.yml (dev) :
+#  - images construites depuis Dockerfile.prod (sans dev-deps, opcache, APP_ENV=prod) ;
+#  - AUCUN bind mount ni volume de code : le code est FIGÉ dans les images (php,
+#    worker via stage `prod` ; nginx via stage `nginx-prod` qui bake public/).
+#    -> chaque rebuild sert bien le code à jour (indispensable pour la CD) ;
+#  - ports décalés (nginx 8080, db 5434) bindés loopback pour cohabiter avec le dev ;
+#  - migrations + fixtures (démo) + warmup joués par l'entrypoint prod.
+
+# Nom de projet distinct : indispensable pour NE PAS écraser la stack de dev
+# (docker-compose.yml, projet « alice-backend ») qui partage les mêmes clés de service.
+name: alice-backend-prod
+
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: alice_db_prod
+    environment:
+      POSTGRES_USER: alice
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alice_password}
+      POSTGRES_DB: alice_db
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db_data_prod:/var/lib/postgresql/data
+    networks:
+      - alice_prod_network
+
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: prod
+    container_name: alice_php_prod
+    volumes:
+      # Seuls les uploads persistent ; le code reste celui de l'image.
+      - php_var_uploads_prod:/var/www/html/var/uploads
+    depends_on:
+      - database
+      - mailpit
+    environment:
+      DATABASE_URL: "postgresql://alice:${POSTGRES_PASSWORD:-alice_password}@database:5432/alice_db?serverVersion=16&charset=utf8"
+      APP_ENV: prod
+      APP_DEBUG: 0
+      APP_SECRET: ${APP_SECRET:-change-me}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-change-me}
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1|alice\.omnitill\.fr)(:[0-9]+)?$$}
+    networks:
+      - alice_prod_network
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: nginx-prod
+    container_name: alice_nginx_prod
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - php
+    networks:
+      - alice_prod_network
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: alice_mailpit_prod
+    ports:
+      - "127.0.0.1:8026:8025"
+    networks:
+      - alice_prod_network
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: prod
+    container_name: alice_worker_prod
+    volumes:
+      - php_var_uploads_prod:/var/www/html/var/uploads
+    depends_on:
+      - database
+      - mailpit
+    environment:
+      DATABASE_URL: "postgresql://alice:${POSTGRES_PASSWORD:-alice_password}@database:5432/alice_db?serverVersion=16&charset=utf8"
+      APP_ENV: prod
+      APP_DEBUG: 0
+      APP_SECRET: ${APP_SECRET:-change-me}
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:-change-me}
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1|alice\.omnitill\.fr)(:[0-9]+)?$$}
+    networks:
+      - alice_prod_network
+    restart: unless-stopped
+    # Bypass l'entrypoint prod (migrations réservées au conteneur php) : le worker
+    # lance directement ses boucles, qui se relancent seules tant que la DB /
+    # les tables ne sont pas prêtes.
+    entrypoint: ["/bin/bash", "/var/www/html/docker/worker-entrypoint.sh"]
+
+volumes:
+  db_data_prod:
+  php_var_uploads_prod:
+
+networks:
+  alice_prod_network:
+    driver: bridge
