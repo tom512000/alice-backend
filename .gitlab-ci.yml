@@ -49,9 +49,11 @@ deploy:
     - chmod 600 ~/.ssh/id_ed25519
     - ssh-keyscan "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
   script:
+    # config/jwt exclu : clés JWT gitignore, présentes uniquement sur le host
+    # (sinon --delete les effacerait et l'encodage JWT échouerait -> 500 au login).
     - rsync -az --delete
         --exclude='.git' --exclude='vendor' --exclude='node_modules'
-        --exclude='var' --exclude='.env.deploy'
+        --exclude='var' --exclude='.env.deploy' --exclude='config/jwt'
         -e "ssh -i ~/.ssh/id_ed25519"
         ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
     - ssh -i ~/.ssh/id_ed25519 "$DEPLOY_USER@$DEPLOY_HOST"
