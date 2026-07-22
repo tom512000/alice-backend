@@ -3,6 +3,11 @@ api_platform:
     version: 1.0.0
     defaults:
         stateless: true
+        # PUT en mode "merge" (comportement historique) : le PUT hydrate l'entité
+        # existante au lieu d'en créer une nouvelle. Sans ça, les champs non exposés
+        # en écriture (createdAt...) partent à NULL -> violation NOT NULL en base.
+        extra_properties:
+            standard_put: false
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']
         pagination_enabled: true

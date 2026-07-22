@@ -50,6 +50,7 @@ services:
       MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
       MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1|alice\.omnitill\.fr)(:[0-9]+)?$$}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     networks:
       - alice_prod_network
     restart: unless-stopped
@@ -97,6 +98,7 @@ services:
       MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
       MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1|alice\.omnitill\.fr)(:[0-9]+)?$$}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     networks:
       - alice_prod_network
     restart: unless-stopped
