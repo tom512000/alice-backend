@@ -17,7 +17,7 @@ set -e
 (
   while true; do
     php bin/console app:send-appointment-reminders || true
-    sleep 900
+    sleep 60
   done
 ) &
 
